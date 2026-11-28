@@ -1,0 +1,34 @@
+diff --git a/src/gl/shader.c b/src/gl/shader.c
+index 0bde8f1..e856ff0 100644
+--- a/src/gl/shader.c
++++ b/src/gl/shader.c
+@@ -140,6 +140,29 @@ void APIENTRY_GL4ES gl4es_glCompileShader(GLuint shader) {
+                 printf("Compiler message is\n%s\nLIBGL: End of Error log\n", tmp);
+             }
+         }
++		{
++			// csARM r127: always check compile status; on failure log the
++			// driver info log + the converted source head to logcat
++			static int csarmS_fail = 0;
++			LOAD_GLES2(glGetShaderiv);
++			LOAD_GLES2(glGetShaderInfoLog);
++			GLint status = 0;
++			gles_glGetShaderiv(glshader->id, GL_COMPILE_STATUS, &status);
++			if (status != GL_TRUE && (++csarmS_fail <= 3 || (csarmS_fail % 20) == 0)) {
++				char tmp[500];
++				GLint length = 0;
++				tmp[0] = 0;
++				if (gles_glGetShaderInfoLog)
++					gles_glGetShaderInfoLog(glshader->id, 499, &length, tmp);
++				tmp[499] = 0;
++				char head[400];
++				const char *cv = glshader->converted ? glshader->converted : "(none)";
++				strncpy(head, cv, 399); head[399] = 0;
++				__android_log_print(ANDROID_LOG_INFO, "CSARM_GLSL",
++					"fail#%d shader=%u id=%u log=%s | src=%.380s",
++					csarmS_fail, (unsigned)shader, (unsigned)glshader->id, tmp, head);
++			}
++		}
+     } else
+         noerrorShim();
+ }

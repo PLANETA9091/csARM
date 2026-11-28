@@ -5297,6 +5297,20 @@ diff -ruN a/materialsystem/shaderapidx9/vertexshaderdx8.cpp b/materialsystem/sha
 diff -ruN a/togl/dxabstract.cpp b/togl/dxabstract.cpp
 --- a/togl/dxabstract.cpp
 +++ b/togl/dxabstract.cpp
+@@ -21,6 +21,13 @@
+ #endif
+ 
+ #include "tier0/icommandline.h"
++#ifdef __ANDROID__
++#include <android/log.h>
++#define CSARM_TOGL(...) __android_log_print( ANDROID_LOG_INFO, "CSARM_TOGL", __VA_ARGS__ )
++#else
++#define CSARM_TOGL(...) ((void)0)
++#endif
++
+ #include "tier0/memdbgon.h"
+ 
+ #ifdef USE_ACTUAL_DX
 @@ -2720,10 +2720,41 @@
  	return S_OK;
  }
@@ -5339,6 +5353,25 @@ diff -ruN a/togl/dxabstract.cpp b/togl/dxabstract.cpp
  	GLMPRINTF(("-X- IDirect3DDevice9::SetViewport : minZ %f, maxZ %f",pViewport->MinZ, pViewport->MaxZ ));
  	
  	gl.m_ViewportBox.x		= pViewport->X;
+@@ -3813,6 +3820,8 @@ static int ShadowDepthSamplerMaskFromName( const char *pName, int &nExclusiveSha
+ 
+ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixelShader9** ppShader, const char *pShaderName, char *pDebugLabel, const uint32 *pCentroidMask )
+ {
++	CSARM_TOGL( "CPS enter \"%s\" ver=0x%08X toks=%u", pShaderName ? pShaderName : "null",
++		pFunction ? (unsigned)pFunction[0] : 0, pFunction ? (unsigned)pFunction[1] : 0 );
+ 	GL_BATCH_PERF_CALL_TIMER;
+ 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+ 	HRESULT	result = D3DERR_INVALIDCALL;
+@@ -4109,6 +4118,8 @@ HRESULT IDirect3DDevice9::SetPixelShaderConstantI(UINT StartRegister,CONST int*
+ 
+ HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVertexShader9** ppShader, const char *pShaderName, char *pDebugLabel)
+ {
++	CSARM_TOGL( "CVS enter \"%s\" ver=0x%08X toks=%u", pShaderName ? pShaderName : "null",
++		pFunction ? (unsigned)pFunction[0] : 0, pFunction ? (unsigned)pFunction[1] : 0 );
+ 	GL_BATCH_PERF_CALL_TIMER;
+ 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+ 	HRESULT	result = D3DERR_INVALIDCALL;
+
 diff -ruN a/engine/cmd.cpp b/engine/cmd.cpp
 --- a/engine/cmd.cpp
 +++ b/engine/cmd.cpp
