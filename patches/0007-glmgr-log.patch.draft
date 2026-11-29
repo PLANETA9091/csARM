@@ -1,5 +1,5 @@
 diff --git a/togl/glmgr.cpp b/togl/glmgr.cpp
-index 0ab7ee4..9f31ad0 100644
+index 8405859..d143bec 100644
 --- a/togl/glmgr.cpp
 +++ b/togl/glmgr.cpp
 @@ -23,6 +23,13 @@
@@ -50,7 +50,7 @@ index 0ab7ee4..9f31ad0 100644
      
      //	CheckCurrent();
 diff --git a/togl/glmgr_flush.inl b/togl/glmgr_flush.inl
-index 9c163ed..03329b0 100644
+index 8d587a9..6886c62 100644
 --- a/togl/glmgr_flush.inl
 +++ b/togl/glmgr_flush.inl
 @@ -1,3 +1,12 @@
