@@ -506,6 +506,7 @@ jobs:
           - abi: arm64-v8a
             backend: LLVM
     steps:
+      - uses: actions/checkout@v4
       # SwiftShader is pinned to 02a91c9c and its build takes 8-15min; cache
       # the bundled libs on the pin so every run after the first skips the
       # git fetch + cmake + ninja entirely (also removes a per-run network
@@ -914,6 +915,7 @@ jobs:
           - abi: x86_64
           - abi: arm64-v8a
     steps:
+      - uses: actions/checkout@v4
       - name: Cache gl4es libGL (pinned commit)
         uses: actions/cache@v4
         with:
