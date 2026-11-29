@@ -6257,3 +6257,83 @@ diff -ruN a/game/client/cstrike15/gameui/vguisystemmoduleloader.cpp b/game/clien
  			bSuccess = false;
  			continue;
  		}
+
+diff --git a/togl/glmgr.cpp b/togl/glmgr.cpp
+index 0ab7ee4..9f31ad0 100644
+--- a/togl/glmgr.cpp
++++ b/togl/glmgr.cpp
+@@ -23,6 +23,13 @@
+ #endif
+ 
+ // memdbgon -must- be the last include file in a .cpp file.
++#ifdef __ANDROID__
++#include <android/log.h>
++#define CSARM_GLM(...) __android_log_print( ANDROID_LOG_INFO, "CSARM_GLM", __VA_ARGS__ )
++#else
++#define CSARM_GLM(...) ((void)0)
++#endif
++
+ #include "tier0/memdbgon.h"
+ 
+ 
+@@ -5159,6 +5166,10 @@ static inline uint GetDataTypeSizeInBytes( GLenum dataType )
+ 
+ void GLMContext::DrawRangeElementsNonInline( GLenum mode, GLuint start, GLuint end, GLsizei count, GLenum type, const GLvoid *indices, uint baseVertex, CGLMBuffer *pIndexBuf )
+ {
++	{ static int csarmXN = 0;
++	  if (++csarmXN <= 8 || (csarmXN % 200) == 0)
++		CSARM_GLM( "DXRNI#%d n=%d basev=%u pair=%p", csarmXN, (int)count, (unsigned)baseVertex, (void*)m_pBoundPair );
++	}
+ #if GLMDEBUG
+ 	GLM_FUNC;
+ #else
+@@ -5257,6 +5268,10 @@ void GLMContext::DrawRangeElementsNonInline( GLenum mode, GLuint start, GLuint e
+ 
+ 	if ( m_pBoundPair )
+ 	{
++		{ static int csarmXG = 0;
++		  if (++csarmXG <= 8 || (csarmXG % 200) == 0)
++			CSARM_GLM( "DXGL#%d n=%d", csarmXG, (int)count );
++		}
+ 		gGL->glDrawRangeElementsBaseVertex( mode, start, end, count, type, indicesActual, baseVertex );
+ 
+ #if GLMDEBUG
+@@ -5274,6 +5289,10 @@ void GLMContext::DrawRangeElementsNonInline( GLenum mode, GLuint start, GLuint e
+ 
+ void GLMContext::DrawRangeElements(GLenum mode, GLuint start, GLuint end, GLsizei count, GLenum type, const GLvoid *indices, CGLMBuffer *pIndexBuf)
+ {
++	{ static int csarmXR = 0;
++	  if (++csarmXR <= 8 || (csarmXR % 200) == 0)
++		CSARM_GLM( "DXR#%d mode=0x%x n=%d end=%u idxbuf=%p pair=%p", csarmXR, (int)mode, (int)count, (unsigned)end, (void*)pIndexBuf, (void*)m_pBoundPair );
++	}
+     GLM_FUNC;
+     
+     //	CheckCurrent();
+diff --git a/togl/glmgr_flush.inl b/togl/glmgr_flush.inl
+index 9c163ed..03329b0 100644
+--- a/togl/glmgr_flush.inl
++++ b/togl/glmgr_flush.inl
+@@ -1,3 +1,12 @@
++#ifndef CSARM_GLM
++#ifdef __ANDROID__
++#include <android/log.h>
++#define CSARM_GLM(...) __android_log_print( ANDROID_LOG_INFO, "CSARM_GLM", __VA_ARGS__ )
++#else
++#define CSARM_GLM(...) ((void)0)
++#endif
++#endif
++
+ // BE VERY VERY CAREFUL what you do in these function. They are extremely hot, and calling the wrong GL API's in here will crush perf. (especially on NVidia threaded drivers).
+ 
+ FORCEINLINE uint32 bitmix32(uint32 a)
+@@ -43,6 +52,10 @@ FORCEINLINE GLuint GLMContext::FindSamplerObject( const GLMTexSamplingParams &de
+ // BE VERY CAREFUL WHAT YOU DO IN HERE. This is called on every batch, even seemingly simple changes can kill perf.
+ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex, uint nBaseVertex )	// shadersOn = true for draw calls, false for clear calls
+ {
++	{ static int csarmFS = 0;
++	  if (++csarmFS <= 8 || (csarmFS % 200) == 0)
++		CSARM_GLM( "FLUSH#%d vtx=%p pix=%p pair=%p", csarmFS, (void*)m_vtxProgram, (void*)m_pixProgram, (void*)m_pBoundPair );
++	}
+ 	Assert( m_drawingLang == kGLMGLSL ); // no support for ARB shaders right now (and NVidia reports that they aren't worth targeting under Windows/Linux for various reasons anyway)
+ 	Assert( ( m_drawingFBO == m_boundDrawFBO ) && ( m_drawingFBO == m_boundReadFBO ) ); // this check MUST succeed
+ 	Assert( m_pDevice->m_pVertDecl );

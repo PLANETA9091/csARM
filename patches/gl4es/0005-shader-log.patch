@@ -1,3 +1,44 @@
+diff --git a/src/gl/drawing.c b/src/gl/drawing.c
+index b3de0a9..f43d619 100644
+--- a/src/gl/drawing.c
++++ b/src/gl/drawing.c
+@@ -458,6 +458,10 @@ if(count>500000) return;
+ #define MAX_BATCH  globals4es.maxbatch
+ 
+ void APIENTRY_GL4ES gl4es_glDrawRangeElements(GLenum mode, GLuint start, GLuint end, GLsizei count, GLenum type, const void *indices) {
++	{ static int csarmDR = 0;
++	  if (++csarmDR <= 5 || (csarmDR % 200) == 0)
++		__android_log_print(ANDROID_LOG_INFO, "CSARM_GLSL", "DRE#%d mode=0x%x n=%d type=0x%x start=%u end=%u", csarmDR, mode, count, type, start, end);
++	}
+     DBG(printf("glDrawRangeElements(%s, %i, %i, %i, %s, @%p), inlist=%i, pending=%d\n", PrintEnum(mode), start, end, count, PrintEnum(type), indices, (glstate->list.active)?1:0, glstate->list.pending);)
+     count = adjust_vertices(mode, count);
+     
+@@ -1230,6 +1234,10 @@ AliasExport(void,glDrawElementsBaseVertex,ARB,(GLenum mode, GLsizei count, GLenu
+ 
+ 
+ void APIENTRY_GL4ES gl4es_glDrawRangeElementsBaseVertex(GLenum mode, GLuint start, GLuint end, GLsizei count, GLenum type, const void *indices, GLint basevertex) {
++	{ static int csarmDRB = 0;
++	  if (++csarmDRB <= 5 || (csarmDRB % 200) == 0)
++		__android_log_print(ANDROID_LOG_INFO, "CSARM_GLSL", "DREB#%d mode=0x%x n=%d basev=%d", csarmDRB, mode, count, basevertex);
++	}
+     DBG(printf("glDrawRangeElementsBaseVertex(%s, %i, %i, %i, %s, @%p, %d), inlist=%i, pending=%d\n", PrintEnum(mode), start, end, count, PrintEnum(type), indices, basevertex, (glstate->list.active)?1:0, glstate->list.pending);)
+     if(basevertex==0) {
+         gl4es_glDrawRangeElements(mode, start, end, count, type, indices);
+diff --git a/src/gl/oldprogram.c b/src/gl/oldprogram.c
+index 39aa58a..e51d2f5 100644
+--- a/src/gl/oldprogram.c
++++ b/src/gl/oldprogram.c
+@@ -128,6 +128,10 @@ void APIENTRY_GL4ES gl4es_glDisableVertexAttribArrayARB(GLuint index);
+ */
+ 
+ void APIENTRY_GL4ES gl4es_glProgramStringARB(GLenum target, GLenum format, GLsizei len, const GLvoid *string) {
++	{ static int csarmPA = 0;
++	  if (++csarmPA <= 5 || (csarmPA % 200) == 0)
++		__android_log_print(ANDROID_LOG_INFO, "CSARM_GLSL", "ARBPS#%d target=0x%x len=%d", csarmPA, target, len ? (int)*len : -1);
++	}
+     DBG(printf("glProgramStringARB(%s, %s, %d, %p), source is\n%s\n=======\n", PrintEnum(target), PrintEnum(format), len, string, (const char*)string);)
+     oldprogram_t* old = NULL;
+     int vertex;
 diff --git a/src/gl/shader.c b/src/gl/shader.c
 index 0bde8f1..e856ff0 100644
 --- a/src/gl/shader.c
@@ -33,10 +74,21 @@ index 0bde8f1..e856ff0 100644
          noerrorShim();
  }
 diff --git a/src/gl/wrap/gles.c b/src/gl/wrap/gles.c
-index e829447..23e3718 100644
+index e829447..2f34b03 100644
 --- a/src/gl/wrap/gles.c
 +++ b/src/gl/wrap/gles.c
-@@ -579,6 +579,10 @@ AliasExport(void,glDisableVertexAttribArray,,(GLuint index));
+@@ -359,6 +359,10 @@ AliasExport(void,glColorPointer,,(GLint size, GLenum type, GLsizei stride, const
+ #endif
+ #ifndef skip_glCompileShader
+ void APIENTRY_GL4ES gl4es_glCompileShader(GLuint shader) {
++	{ static int csarmCS = 0;
++	  if (++csarmCS <= 5 || (csarmCS % 200) == 0)
++		__android_log_print(ANDROID_LOG_INFO, "CSARM_GLSL", "GLCS#%d shader=%u", csarmCS, shader);
++	}
+     LOAD_GLES(glCompileShader);
+ #ifndef direct_glCompileShader
+     PUSH_IF_COMPILING(glCompileShader)
+@@ -579,6 +583,10 @@ AliasExport(void,glDisableVertexAttribArray,,(GLuint index));
  #endif
  #ifndef skip_glDrawArrays
  void APIENTRY_GL4ES gl4es_glDrawArrays(GLenum mode, GLint first, GLsizei count) {
@@ -47,7 +99,7 @@ index e829447..23e3718 100644
      LOAD_GLES(glDrawArrays);
  #ifndef direct_glDrawArrays
      PUSH_IF_COMPILING(glDrawArrays)
-@@ -599,6 +603,10 @@ AliasExport(void,glDrawBuffers(,,GLsizei n, const GLenum * bufs));
+@@ -599,6 +607,10 @@ AliasExport(void,glDrawBuffers(,,GLsizei n, const GLenum * bufs));
  #endif
  #ifndef skip_glDrawElements
  void APIENTRY_GL4ES gl4es_glDrawElements(GLenum mode, GLsizei count, GLenum type, const GLvoid * indices) {
@@ -58,7 +110,18 @@ index e829447..23e3718 100644
      LOAD_GLES(glDrawElements);
  #ifndef direct_glDrawElements
      PUSH_IF_COMPILING(glDrawElements)
-@@ -2353,6 +2361,10 @@ AliasExport(void,glUniformMatrix4fv,,(GLint location, GLsizei count, GLboolean t
+@@ -1903,6 +1915,10 @@ AliasExport(void,glShaderBinary,,(GLsizei n, const GLuint * shaders, GLenum bina
+ #endif
+ #ifndef skip_glShaderSource
+ void APIENTRY_GL4ES gl4es_glShaderSource(GLuint shader, GLsizei count, const GLchar * const * string, const GLint * length) {
++	{ static int csarmSS = 0;
++	  if (++csarmSS <= 5 || (csarmSS % 200) == 0)
++		__android_log_print(ANDROID_LOG_INFO, "CSARM_GLSL", "GLSS#%d n=%d head=\"%.80s\"", csarmSS, count, (string && string[0]) ? string[0] : "");
++	}
+     LOAD_GLES(glShaderSource);
+ #ifndef direct_glShaderSource
+     PUSH_IF_COMPILING(glShaderSource)
+@@ -2353,6 +2369,10 @@ AliasExport(void,glUniformMatrix4fv,,(GLint location, GLsizei count, GLboolean t
  #endif
  #ifndef skip_glUseProgram
  void APIENTRY_GL4ES gl4es_glUseProgram(GLuint program) {
@@ -69,3 +132,14 @@ index e829447..23e3718 100644
      LOAD_GLES(glUseProgram);
  #ifndef direct_glUseProgram
      PUSH_IF_COMPILING(glUseProgram)
+@@ -2453,6 +2473,10 @@ AliasExport(void,glVertexAttrib4fv,,(GLuint index, const GLfloat * v));
+ #endif
+ #ifndef skip_glVertexAttribPointer
+ void APIENTRY_GL4ES gl4es_glVertexAttribPointer(GLuint index, GLint size, GLenum type, GLboolean normalized, GLsizei stride, const GLvoid * pointer) {
++	{ static int csarmVA = 0;
++	  if (++csarmVA <= 5 || (csarmVA % 500) == 0)
++		__android_log_print(ANDROID_LOG_INFO, "CSARM_GLSL", "VAP#%d idx=%u size=%d type=0x%x stride=%d ptr=%p", csarmVA, index, size, type, stride, pointer);
++	}
+     LOAD_GLES(glVertexAttribPointer);
+ #ifndef direct_glVertexAttribPointer
+     PUSH_IF_COMPILING(glVertexAttribPointer)
