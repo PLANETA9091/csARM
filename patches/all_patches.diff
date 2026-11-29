@@ -5295,7 +5295,7 @@ diff -ruN a/materialsystem/shaderapidx9/vertexshaderdx8.cpp b/materialsystem/sha
 +			pshIndex, pshLookup.m_ShaderStaticCombos.m_pCreationData ? (int)pshLookup.m_ShaderStaticCombos.m_pCreationData[pshIndex].ByteCode.Count() : -1, (void *)&pshLookup );
  #ifdef DYNAMIC_SHADER_COMPILE
 diff -ruN a/togl/dxabstract.cpp b/togl/dxabstract.cpp
-index f41b25f..ead0123 100644
+index f41b25f..5ac25e9 100644
 --- a/togl/dxabstract.cpp
 +++ b/togl/dxabstract.cpp
 @@ -21,6 +21,13 @@
@@ -5347,7 +5347,40 @@ index f41b25f..ead0123 100644
  	GL_BATCH_PERF_CALL_TIMER;
  	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
  	GLMPRINTF(("-X- IDirect3DDevice9::SetViewport : minZ %f, maxZ %f",pViewport->MinZ, pViewport->MaxZ ));
-@@ -3813,6 +3848,8 @@ static int ShadowDepthSamplerMaskFromName( const char *pName, int &nExclusiveSha
+@@ -2765,6 +2800,10 @@ HRESULT IDirect3DDevice9::GetViewport( D3DVIEWPORT9* pViewport )
+ 
+ HRESULT IDirect3DDevice9::BeginScene()
+ {
++	{ static int csarmF = 0;
++	  if (++csarmF <= 3 || (csarmF % 200) == 0)
++		CSARM_TOGL( "BEGSCN#%d", csarmF );
++	}
+ 	GL_BATCH_PERF_CALL_TIMER;
+ 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+ 	m_ctx->BeginFrame();
+@@ -2774,6 +2813,10 @@ HRESULT IDirect3DDevice9::BeginScene()
+ 
+ HRESULT IDirect3DDevice9::EndScene()
+ {
++	{ static int csarmF = 0;
++	  if (++csarmF <= 3 || (csarmF % 200) == 0)
++		CSARM_TOGL( "ENDSCN#%d", csarmF );
++	}
+ 	GL_BATCH_PERF_CALL_TIMER;
+ 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+ 	m_ctx->EndFrame();
+@@ -2914,6 +2957,10 @@ ConVar dxa_nullrefresh_capslock( "dxa_nullrefresh_capslock", "0" );
+ 
+ HRESULT IDirect3DDevice9::Present(CONST RECT* pSourceRect,CONST RECT* pDestRect,VD3DHWND hDestWindowOverride,CONST RGNDATA* pDirtyRegion)
+ {
++	{ static int csarmF = 0;
++	  if (++csarmF <= 3 || (csarmF % 200) == 0)
++		CSARM_TOGL( "PRES#%d", csarmF );
++	}
+ 	GL_BATCH_PERF( g_nTotalD3DCalls++; )
+ 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+ 			
+@@ -3813,6 +3860,8 @@ static int ShadowDepthSamplerMaskFromName( const char *pName, int &nExclusiveSha
  
  HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixelShader9** ppShader, const char *pShaderName, char *pDebugLabel, const uint32 *pCentroidMask )
  {
@@ -5356,7 +5389,7 @@ index f41b25f..ead0123 100644
  	GL_BATCH_PERF_CALL_TIMER;
  	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
  	HRESULT	result = D3DERR_INVALIDCALL;
-@@ -3871,6 +3908,7 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
+@@ -3871,6 +3920,7 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
  		}
  
  		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslPixelShaderOptions, nShadowDepthSamplerMask, nExclusiveShadowDepthSampler, nCentroidMask, pDebugLabel );
@@ -5364,7 +5397,7 @@ index f41b25f..ead0123 100644
  			
  		transbuf.PutString( (char*)tempbuf.Base() );
  		transbuf.PutString( "\n\n" );	// whitespace
-@@ -3891,6 +3929,7 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
+@@ -3891,6 +3941,7 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
  			newprog->m_pixSamplerMask = 0;
  			newprog->m_pixSamplerTypes = 0;
  					
@@ -5372,7 +5405,7 @@ index f41b25f..ead0123 100644
  			newprog->m_pixProgram = m_ctx->NewProgram( kGLMFragmentProgram, (char *)transbuf.Base(), pShaderName ? pShaderName : "?" ) ;
  			newprog->m_pixProgram->m_nCentroidMask = nCentroidMask;
  			newprog->m_pixProgram->m_nShadowDepthSamplerMask = nShadowDepthSamplerMask;
-@@ -4027,6 +4066,7 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
+@@ -4027,6 +4078,7 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
  	}
  
  
@@ -5380,7 +5413,7 @@ index f41b25f..ead0123 100644
  	return result;
  }
  
-@@ -4054,6 +4094,7 @@ IDirect3DPixelShader9::~IDirect3DPixelShader9()
+@@ -4054,6 +4106,7 @@ IDirect3DPixelShader9::~IDirect3DPixelShader9()
  
  HRESULT IDirect3DDevice9::SetPixelShaderNonInline(IDirect3DPixelShader9* pShader)
  {
@@ -5388,7 +5421,7 @@ index f41b25f..ead0123 100644
  	GL_BATCH_PERF_CALL_TIMER;
  	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
  	
-@@ -4109,6 +4150,8 @@ HRESULT IDirect3DDevice9::SetPixelShaderConstantI(UINT StartRegister,CONST int*
+@@ -4109,6 +4162,8 @@ HRESULT IDirect3DDevice9::SetPixelShaderConstantI(UINT StartRegister,CONST int*
  
  HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVertexShader9** ppShader, const char *pShaderName, char *pDebugLabel)
  {
@@ -5397,7 +5430,7 @@ index f41b25f..ead0123 100644
  	GL_BATCH_PERF_CALL_TIMER;
  	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
  	HRESULT	result = D3DERR_INVALIDCALL;
-@@ -4156,6 +4199,7 @@ HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVe
+@@ -4156,6 +4211,7 @@ HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVe
  			glslVertexShaderOptions |= D3DToGL_OptionGenerateBoneUniformBuffer;
  		}
          
@@ -5405,7 +5438,7 @@ index f41b25f..ead0123 100644
  		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslVertexShaderOptions, 0, -1, nCentroidMask, pDebugLabel );
  			
  		transbuf.PutString( (char*)tempbuf.Base() );
-@@ -4174,6 +4218,7 @@ HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVe
+@@ -4174,6 +4230,7 @@ HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVe
  			IDirect3DVertexShader9 *newprog = new IDirect3DVertexShader9;
  
  			newprog->m_device = this;
@@ -5413,7 +5446,7 @@ index f41b25f..ead0123 100644
  					
  			newprog->m_vtxProgram = m_ctx->NewProgram( kGLMVertexProgram, (char *)transbuf.Base(), pShaderName ? pShaderName : "?" ) ;
  			newprog->m_vtxProgram->m_nCentroidMask = nCentroidMask;
-@@ -4273,6 +4318,7 @@ HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVe
+@@ -4273,6 +4330,7 @@ HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVe
  		}
  	}
  
@@ -5421,7 +5454,7 @@ index f41b25f..ead0123 100644
  	return result;
  }
  
-@@ -4303,6 +4349,7 @@ IDirect3DVertexShader9::~IDirect3DVertexShader9()
+@@ -4303,6 +4361,7 @@ IDirect3DVertexShader9::~IDirect3DVertexShader9()
  
  HRESULT IDirect3DDevice9::SetVertexShaderNonInline(IDirect3DVertexShader9* pShader)
  {
@@ -5429,7 +5462,15 @@ index f41b25f..ead0123 100644
  	GL_BATCH_PERF_CALL_TIMER;
  	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
  	m_ctx->SetVertexProgram( pShader ? pShader->m_vtxProgram : NULL );
-@@ -5259,6 +5306,10 @@ void IDirect3DDevice9::FullFlushStates()
+@@ -4634,6 +4693,7 @@ HRESULT IDirect3DDevice9::SetStreamSourceNonInline(UINT StreamNumber,IDirect3DVe
+ 
+ HRESULT IDirect3DDevice9::SetIndicesNonInline(IDirect3DIndexBuffer9* pIndexData)
+ {
++	CSARM_TOGL( "SI set %p", (void*)pIndexData );
+ 	GL_BATCH_PERF_CALL_TIMER;
+ 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+ 	// just latch it.
+@@ -5259,6 +5319,10 @@ void IDirect3DDevice9::FullFlushStates()
  
  HRESULT IDirect3DDevice9::DrawPrimitive(D3DPRIMITIVETYPE PrimitiveType,UINT StartVertex,UINT PrimitiveCount)
  {
@@ -5440,7 +5481,7 @@ index f41b25f..ead0123 100644
  	GL_BATCH_PERF_CALL_TIMER;
  	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
  	DXABSTRACT_BREAK_ON_ERROR();
-@@ -5268,6 +5319,10 @@ HRESULT IDirect3DDevice9::DrawPrimitive(D3DPRIMITIVETYPE PrimitiveType,UINT Star
+@@ -5268,6 +5332,10 @@ HRESULT IDirect3DDevice9::DrawPrimitive(D3DPRIMITIVETYPE PrimitiveType,UINT Star
  #ifndef DX_TO_GL_ABSTRACTION
  HRESULT IDirect3DDevice9::DrawPrimitiveUP(D3DPRIMITIVETYPE PrimitiveType,UINT PrimitiveCountx,CONST void* pVertexStreamZeroData,UINT VertexStreamZeroStride)
  {
@@ -5451,7 +5492,7 @@ index f41b25f..ead0123 100644
  	GL_BATCH_PERF_CALL_TIMER;
  	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
  	DXABSTRACT_BREAK_ON_ERROR();
-@@ -5299,6 +5354,10 @@ HRESULT IDirect3DDevice9::DrawPrimitiveUP(D3DPRIMITIVETYPE PrimitiveType,UINT Pr
+@@ -5299,6 +5367,10 @@ HRESULT IDirect3DDevice9::DrawPrimitiveUP(D3DPRIMITIVETYPE PrimitiveType,UINT Pr
  #ifndef OSX
  HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type, INT BaseVertexIndex, UINT MinVertexIndex, UINT NumVertices, UINT startIndex, UINT primCount )
  {
@@ -5462,7 +5503,15 @@ index f41b25f..ead0123 100644
  	tmZone( TELEMETRY_LEVEL2, TMZF_NONE, "%s", __FUNCTION__ );
  	Assert( m_ctx->m_nCurOwnerThreadId == ThreadGetCurrentId() );
  		
-@@ -5574,6 +5633,10 @@ HRESULT IDirect3DDevice9::FlushVertexBindings( uint baseVertexIndex )
+@@ -5326,6 +5398,7 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type, INT BaseV
+ #endif
+ 
+ 	if ( ( !m_indices.m_idxBuffer ) || ( !m_vertexShader ) )
++		CSARM_TOGL( "DIP SKIP idx=%p vs=%p", (void*)m_indices.m_idxBuffer, (void*)m_vertexShader );
+ 		goto draw_failed;
+ 	
+ 	{
+@@ -5574,6 +5647,10 @@ HRESULT IDirect3DDevice9::FlushVertexBindings( uint baseVertexIndex )
  // OSX path offering support for 10.6 (we do not have support for glDrawRangeElementsBaseVertex)
  HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type,INT BaseVertexIndex,UINT MinVertexIndex,UINT NumVertices,UINT startIndex,UINT primCount )
  {
@@ -5473,6 +5522,14 @@ index f41b25f..ead0123 100644
      Assert( m_ctx->m_nCurOwnerThreadId == ThreadGetCurrentId() );
      
      TOGL_NULL_DEVICE_CHECK;
+@@ -5599,6 +5676,7 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type,INT BaseVe
+     }
+ #endif
+     
++		CSARM_TOGL( "DIP SKIP idx=%p vs=%p", (void*)m_indices.m_idxBuffer, (void*)m_vertexShader );
+     if ( ( !m_indices.m_idxBuffer ) || ( !m_vertexShader ) )
+         goto draw_failed;    
+     
 diff -ruN a/engine/cmd.cpp b/engine/cmd.cpp
 --- a/engine/cmd.cpp
 +++ b/engine/cmd.cpp
