@@ -32,3 +32,40 @@ index 0bde8f1..e856ff0 100644
      } else
          noerrorShim();
  }
+diff --git a/src/gl/wrap/gles.c b/src/gl/wrap/gles.c
+index e829447..23e3718 100644
+--- a/src/gl/wrap/gles.c
++++ b/src/gl/wrap/gles.c
+@@ -579,6 +579,10 @@ AliasExport(void,glDisableVertexAttribArray,,(GLuint index));
+ #endif
+ #ifndef skip_glDrawArrays
+ void APIENTRY_GL4ES gl4es_glDrawArrays(GLenum mode, GLint first, GLsizei count) {
++	{ static int csarmDA = 0;
++	  if (++csarmDA <= 3 || (csarmDA % 500) == 0)
++		__android_log_print(ANDROID_LOG_INFO, "CSARM_GLSL", "DRAW arr#%d mode=0x%x first=%d n=%d", csarmDA, mode, first, count);
++	}
+     LOAD_GLES(glDrawArrays);
+ #ifndef direct_glDrawArrays
+     PUSH_IF_COMPILING(glDrawArrays)
+@@ -599,6 +603,10 @@ AliasExport(void,glDrawBuffers(,,GLsizei n, const GLenum * bufs));
+ #endif
+ #ifndef skip_glDrawElements
+ void APIENTRY_GL4ES gl4es_glDrawElements(GLenum mode, GLsizei count, GLenum type, const GLvoid * indices) {
++	{ static int csarmDE = 0;
++	  if (++csarmDE <= 3 || (csarmDE % 500) == 0)
++		__android_log_print(ANDROID_LOG_INFO, "CSARM_GLSL", "DRAW el#%d mode=0x%x n=%d type=0x%x", csarmDE, mode, count, type);
++	}
+     LOAD_GLES(glDrawElements);
+ #ifndef direct_glDrawElements
+     PUSH_IF_COMPILING(glDrawElements)
+@@ -2353,6 +2361,10 @@ AliasExport(void,glUniformMatrix4fv,,(GLint location, GLsizei count, GLboolean t
+ #endif
+ #ifndef skip_glUseProgram
+ void APIENTRY_GL4ES gl4es_glUseProgram(GLuint program) {
++	{ static int csarmPU = 0;
++	  if (++csarmPU <= 5 || (csarmPU % 500) == 0)
++		__android_log_print(ANDROID_LOG_INFO, "CSARM_GLSL", "PROG use#%d prog=%u", csarmPU, program);
++	}
+     LOAD_GLES(glUseProgram);
+ #ifndef direct_glUseProgram
+     PUSH_IF_COMPILING(glUseProgram)
