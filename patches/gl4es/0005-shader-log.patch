@@ -2,9 +2,11 @@ diff --git a/src/gl/drawing.c b/src/gl/drawing.c
 index b3de0a9..f43d619 100644
 --- a/src/gl/drawing.c
 +++ b/src/gl/drawing.c
-@@ -458,6 +458,10 @@ if(count>500000) return;
+@@ -457,7 +457,11 @@ if(count>500000) return;
+ #define MIN_BATCH  globals4es.minbatch
  #define MAX_BATCH  globals4es.maxbatch
  
+     { static int csarmN_range = 0; if (++csarmN_range <= 3 || (csarmN_range % 500) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4D", "range#%d mode=0x%x start=%u end=%u count=%d type=0x%x", csarmN_range, (int)mode, start, end, count, (int)type); } /* csARM r112b counter range */
  void APIENTRY_GL4ES gl4es_glDrawRangeElements(GLenum mode, GLuint start, GLuint end, GLsizei count, GLenum type, const void *indices) {
 +	{ static int csarmDR = 0;
 +	  if (++csarmDR <= 5 || (csarmDR % 200) == 0)
@@ -12,7 +14,6 @@ index b3de0a9..f43d619 100644
 +	}
      DBG(printf("glDrawRangeElements(%s, %i, %i, %i, %s, @%p), inlist=%i, pending=%d\n", PrintEnum(mode), start, end, count, PrintEnum(type), indices, (glstate->list.active)?1:0, glstate->list.pending);)
      count = adjust_vertices(mode, count);
-     
 @@ -1230,6 +1234,10 @@ AliasExport(void,glDrawElementsBaseVertex,ARB,(GLenum mode, GLsizei count, GLenu
  
  
