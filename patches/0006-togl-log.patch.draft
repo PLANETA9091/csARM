@@ -1,5 +1,5 @@
 diff --git a/togl/dxabstract.cpp b/togl/dxabstract.cpp
-index f41b25f..615145b 100644
+index f41b25f..402ea01 100644
 --- a/togl/dxabstract.cpp
 +++ b/togl/dxabstract.cpp
 @@ -21,6 +21,16 @@
@@ -212,7 +212,7 @@ index f41b25f..615145b 100644
  	tmZone( TELEMETRY_LEVEL2, TMZF_NONE, "%s", __FUNCTION__ );
  	Assert( m_ctx->m_nCurOwnerThreadId == ThreadGetCurrentId() );
  		
-@@ -5325,7 +5402,20 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type, INT BaseV
+@@ -5325,12 +5402,29 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type, INT BaseV
  	}
  #endif
  
@@ -233,7 +233,27 @@ index f41b25f..615145b 100644
  		goto draw_failed;
  	
  	{
-@@ -5574,6 +5664,10 @@ HRESULT IDirect3DDevice9::FlushVertexBindings( uint baseVertexIndex )
+ 		GL_BATCH_PERF_CALL_TIMER;
+ 								
++		{ static int csarmFL = 0;
++		  if (++csarmFL <= 8 || (csarmFL % 200) == 0)
++			CSARM_TOGL( "FLU#%d vs=%p ps=%p", csarmFL, (void*)m_vertexShader, (void*)m_pixelShader );
++		}
+ 		m_ctx->FlushDrawStates( MinVertexIndex, MinVertexIndex + NumVertices - 1, BaseVertexIndex );
+ 
+ 		{
+@@ -5356,6 +5450,10 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type, INT BaseV
+ 
+ 			if ( Type <= D3DPT_TRIANGLESTRIP )	
+ 			{
++			{ static int csarmXR = 0;
++			  if (++csarmXR <= 8 || (csarmXR % 200) == 0)
++				CSARM_TOGL( "DXR#%d vs=%p ps=%p", csarmXR, (void*)m_vertexShader, (void*)m_pixelShader );
++			}
+ 				const prim_t& p = s_primTypes[Type];
+ 				Assert( p.m_nType );
+ 				Assert( NumVertices >= 1 );
+@@ -5574,6 +5672,10 @@ HRESULT IDirect3DDevice9::FlushVertexBindings( uint baseVertexIndex )
  // OSX path offering support for 10.6 (we do not have support for glDrawRangeElementsBaseVertex)
  HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type,INT BaseVertexIndex,UINT MinVertexIndex,UINT NumVertices,UINT startIndex,UINT primCount )
  {
@@ -244,7 +264,7 @@ index f41b25f..615145b 100644
      Assert( m_ctx->m_nCurOwnerThreadId == ThreadGetCurrentId() );
      
      TOGL_NULL_DEVICE_CHECK;
-@@ -5588,6 +5682,18 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type,INT BaseVe
+@@ -5588,6 +5690,18 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type,INT BaseVe
      m_nTotalPrims += primCount;
      CFastTimer tm;
      CFlushDrawStatesStats& flushStats = m_ctx->m_FlushStats;
@@ -263,8 +283,14 @@ index f41b25f..615145b 100644
      tm.Start();
      flushStats.Clear();
  #endif
-@@ -5599,6 +5705,7 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type,INT BaseVe
+@@ -5597,8 +5711,13 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type,INT BaseVe
+     {
+         GLMPRINTF(("-D- IDirect3DDevice9::DrawIndexedPrimitive is seeing enabled fog..."));
      }
++		{ static int csarmFL = 0;
++		  if (++csarmFL <= 8 || (csarmFL % 200) == 0)
++			CSARM_TOGL( "FLU#%d vs=%p ps=%p", csarmFL, (void*)m_vertexShader, (void*)m_pixelShader );
++		}
  #endif
      
 +		CSARM_TOGL( "DIP SKIP idx=%p vs=%p", (void*)m_indices.m_idxBuffer, (void*)m_vertexShader );

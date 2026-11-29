@@ -5295,7 +5295,7 @@ diff -ruN a/materialsystem/shaderapidx9/vertexshaderdx8.cpp b/materialsystem/sha
 +			pshIndex, pshLookup.m_ShaderStaticCombos.m_pCreationData ? (int)pshLookup.m_ShaderStaticCombos.m_pCreationData[pshIndex].ByteCode.Count() : -1, (void *)&pshLookup );
  #ifdef DYNAMIC_SHADER_COMPILE
 diff -ruN a/togl/dxabstract.cpp b/togl/dxabstract.cpp
-index f41b25f..615145b 100644
+index f41b25f..402ea01 100644
 --- a/togl/dxabstract.cpp
 +++ b/togl/dxabstract.cpp
 @@ -21,6 +21,16 @@
@@ -5508,7 +5508,7 @@ index f41b25f..615145b 100644
  	tmZone( TELEMETRY_LEVEL2, TMZF_NONE, "%s", __FUNCTION__ );
  	Assert( m_ctx->m_nCurOwnerThreadId == ThreadGetCurrentId() );
  		
-@@ -5325,7 +5402,20 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type, INT BaseV
+@@ -5325,12 +5402,29 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type, INT BaseV
  	}
  #endif
  
@@ -5529,7 +5529,27 @@ index f41b25f..615145b 100644
  		goto draw_failed;
  	
  	{
-@@ -5574,6 +5664,10 @@ HRESULT IDirect3DDevice9::FlushVertexBindings( uint baseVertexIndex )
+ 		GL_BATCH_PERF_CALL_TIMER;
+ 								
++		{ static int csarmFL = 0;
++		  if (++csarmFL <= 8 || (csarmFL % 200) == 0)
++			CSARM_TOGL( "FLU#%d vs=%p ps=%p", csarmFL, (void*)m_vertexShader, (void*)m_pixelShader );
++		}
+ 		m_ctx->FlushDrawStates( MinVertexIndex, MinVertexIndex + NumVertices - 1, BaseVertexIndex );
+ 
+ 		{
+@@ -5356,6 +5450,10 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type, INT BaseV
+ 
+ 			if ( Type <= D3DPT_TRIANGLESTRIP )	
+ 			{
++			{ static int csarmXR = 0;
++			  if (++csarmXR <= 8 || (csarmXR % 200) == 0)
++				CSARM_TOGL( "DXR#%d vs=%p ps=%p", csarmXR, (void*)m_vertexShader, (void*)m_pixelShader );
++			}
+ 				const prim_t& p = s_primTypes[Type];
+ 				Assert( p.m_nType );
+ 				Assert( NumVertices >= 1 );
+@@ -5574,6 +5672,10 @@ HRESULT IDirect3DDevice9::FlushVertexBindings( uint baseVertexIndex )
  // OSX path offering support for 10.6 (we do not have support for glDrawRangeElementsBaseVertex)
  HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type,INT BaseVertexIndex,UINT MinVertexIndex,UINT NumVertices,UINT startIndex,UINT primCount )
  {
@@ -5540,7 +5560,7 @@ index f41b25f..615145b 100644
      Assert( m_ctx->m_nCurOwnerThreadId == ThreadGetCurrentId() );
      
      TOGL_NULL_DEVICE_CHECK;
-@@ -5588,6 +5682,18 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type,INT BaseVe
+@@ -5588,6 +5690,18 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type,INT BaseVe
      m_nTotalPrims += primCount;
      CFastTimer tm;
      CFlushDrawStatesStats& flushStats = m_ctx->m_FlushStats;
@@ -5559,8 +5579,14 @@ index f41b25f..615145b 100644
      tm.Start();
      flushStats.Clear();
  #endif
-@@ -5599,6 +5705,7 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type,INT BaseVe
+@@ -5597,8 +5711,13 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type,INT BaseVe
+     {
+         GLMPRINTF(("-D- IDirect3DDevice9::DrawIndexedPrimitive is seeing enabled fog..."));
      }
++		{ static int csarmFL = 0;
++		  if (++csarmFL <= 8 || (csarmFL % 200) == 0)
++			CSARM_TOGL( "FLU#%d vs=%p ps=%p", csarmFL, (void*)m_vertexShader, (void*)m_pixelShader );
++		}
  #endif
      
 +		CSARM_TOGL( "DIP SKIP idx=%p vs=%p", (void*)m_indices.m_idxBuffer, (void*)m_vertexShader );
@@ -6258,82 +6284,3 @@ diff -ruN a/game/client/cstrike15/gameui/vguisystemmoduleloader.cpp b/game/clien
  			continue;
  		}
 
-diff --git a/togl/glmgr.cpp b/togl/glmgr.cpp
-index 8405859..d143bec 100644
---- a/togl/glmgr.cpp
-+++ b/togl/glmgr.cpp
-@@ -23,6 +23,13 @@
- #endif
- 
- // memdbgon -must- be the last include file in a .cpp file.
-+#ifdef __ANDROID__
-+#include <android/log.h>
-+#define CSARM_GLM(...) __android_log_print( ANDROID_LOG_INFO, "CSARM_GLM", __VA_ARGS__ )
-+#else
-+#define CSARM_GLM(...) ((void)0)
-+#endif
-+
- #include "tier0/memdbgon.h"
- 
- 
-@@ -5159,6 +5166,10 @@ static inline uint GetDataTypeSizeInBytes( GLenum dataType )
- 
- void GLMContext::DrawRangeElementsNonInline( GLenum mode, GLuint start, GLuint end, GLsizei count, GLenum type, const GLvoid *indices, uint baseVertex, CGLMBuffer *pIndexBuf )
- {
-+	{ static int csarmXN = 0;
-+	  if (++csarmXN <= 8 || (csarmXN % 200) == 0)
-+		CSARM_GLM( "DXRNI#%d n=%d basev=%u pair=%p", csarmXN, (int)count, (unsigned)baseVertex, (void*)m_pBoundPair );
-+	}
- #if GLMDEBUG
- 	GLM_FUNC;
- #else
-@@ -5257,6 +5268,10 @@ void GLMContext::DrawRangeElementsNonInline( GLenum mode, GLuint start, GLuint e
- 
- 	if ( m_pBoundPair )
- 	{
-+		{ static int csarmXG = 0;
-+		  if (++csarmXG <= 8 || (csarmXG % 200) == 0)
-+			CSARM_GLM( "DXGL#%d n=%d", csarmXG, (int)count );
-+		}
- 		gGL->glDrawRangeElementsBaseVertex( mode, start, end, count, type, indicesActual, baseVertex );
- 
- #if GLMDEBUG
-@@ -5274,6 +5289,10 @@ void GLMContext::DrawRangeElementsNonInline( GLenum mode, GLuint start, GLuint e
- 
- void GLMContext::DrawRangeElements(GLenum mode, GLuint start, GLuint end, GLsizei count, GLenum type, const GLvoid *indices, CGLMBuffer *pIndexBuf)
- {
-+	{ static int csarmXR = 0;
-+	  if (++csarmXR <= 8 || (csarmXR % 200) == 0)
-+		CSARM_GLM( "DXR#%d mode=0x%x n=%d end=%u idxbuf=%p pair=%p", csarmXR, (int)mode, (int)count, (unsigned)end, (void*)pIndexBuf, (void*)m_pBoundPair );
-+	}
-     GLM_FUNC;
-     
-     //	CheckCurrent();
-diff --git a/togl/glmgr_flush.inl b/togl/glmgr_flush.inl
-index 8d587a9..6886c62 100644
---- a/togl/glmgr_flush.inl
-+++ b/togl/glmgr_flush.inl
-@@ -1,3 +1,12 @@
-+#ifndef CSARM_GLM
-+#ifdef __ANDROID__
-+#include <android/log.h>
-+#define CSARM_GLM(...) __android_log_print( ANDROID_LOG_INFO, "CSARM_GLM", __VA_ARGS__ )
-+#else
-+#define CSARM_GLM(...) ((void)0)
-+#endif
-+#endif
-+
- // BE VERY VERY CAREFUL what you do in these function. They are extremely hot, and calling the wrong GL API's in here will crush perf. (especially on NVidia threaded drivers).
- 
- FORCEINLINE uint32 bitmix32(uint32 a)
-@@ -43,6 +52,10 @@ FORCEINLINE GLuint GLMContext::FindSamplerObject( const GLMTexSamplingParams &de
- // BE VERY CAREFUL WHAT YOU DO IN HERE. This is called on every batch, even seemingly simple changes can kill perf.
- FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex, uint nBaseVertex )	// shadersOn = true for draw calls, false for clear calls
- {
-+	{ static int csarmFS = 0;
-+	  if (++csarmFS <= 8 || (csarmFS % 200) == 0)
-+		CSARM_GLM( "FLUSH#%d vtx=%p pix=%p pair=%p", csarmFS, (void*)m_vtxProgram, (void*)m_pixProgram, (void*)m_pBoundPair );
-+	}
- 	Assert( m_drawingLang == kGLMGLSL ); // no support for ARB shaders right now (and NVidia reports that they aren't worth targeting under Windows/Linux for various reasons anyway)
- 	Assert( ( m_drawingFBO == m_boundDrawFBO ) && ( m_drawingFBO == m_boundReadFBO ) ); // this check MUST succeed
- 	Assert( m_pDevice->m_pVertDecl );
