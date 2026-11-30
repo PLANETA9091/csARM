@@ -25,10 +25,17 @@ index 87c94d4..087388c 100644
      if(basevertex==0) {
          gl4es_glDrawRangeElements(mode, start, end, count, type, indices);
 diff --git a/src/gl/oldprogram.c b/src/gl/oldprogram.c
-index 39aa58a..e51d2f5 100644
+index 39aa58a..6f0aab8 100644
 --- a/src/gl/oldprogram.c
 +++ b/src/gl/oldprogram.c
-@@ -128,6 +128,10 @@ void APIENTRY_GL4ES gl4es_glDisableVertexAttribArrayARB(GLuint index);
+@@ -1,5 +1,6 @@
+ 
+ #include "oldprogram.h"
++#include <android/log.h> /* csARM r112b shader-log */
+ 
+ #include "debug.h"
+ #include "fpe.h"
+@@ -128,6 +129,10 @@ void APIENTRY_GL4ES gl4es_glDisableVertexAttribArrayARB(GLuint index);
  */
  
  void APIENTRY_GL4ES gl4es_glProgramStringARB(GLenum target, GLenum format, GLsizei len, const GLvoid *string) {
@@ -40,10 +47,16 @@ index 39aa58a..e51d2f5 100644
      oldprogram_t* old = NULL;
      int vertex;
 diff --git a/src/gl/shader.c b/src/gl/shader.c
-index 5479919..364be9d 100644
+index 5479919..22f1c8e 100644
 --- a/src/gl/shader.c
 +++ b/src/gl/shader.c
-@@ -141,6 +141,29 @@ void APIENTRY_GL4ES gl4es_glCompileShader(GLuint shader) {
+@@ -1,4 +1,5 @@
+ #include "shader.h"
++#include <android/log.h> /* csARM r112b shader-log */
+ 
+ #include "../glx/hardext.h"
+ #include "debug.h"
+@@ -141,6 +142,29 @@ void APIENTRY_GL4ES gl4es_glCompileShader(GLuint shader) {
                  printf("Compiler message is\n%s\nLIBGL: End of Error log\n", tmp);
              }
          }
@@ -74,10 +87,16 @@ index 5479919..364be9d 100644
          noerrorShim();
  }
 diff --git a/src/gl/wrap/gles.c b/src/gl/wrap/gles.c
-index e829447..2f34b03 100644
+index e829447..00c45ec 100644
 --- a/src/gl/wrap/gles.c
 +++ b/src/gl/wrap/gles.c
-@@ -359,6 +359,10 @@ AliasExport(void,glColorPointer,,(GLint size, GLenum type, GLsizei stride, const
+@@ -1,4 +1,5 @@
+ #include "gles.h"
++#include <android/log.h> /* csARM r112b shader-log */
+ #include "../gl4es.h"
+ #include "../loader.h"
+ #include "../depth.h"
+@@ -359,6 +360,10 @@ AliasExport(void,glColorPointer,,(GLint size, GLenum type, GLsizei stride, const
  #endif
  #ifndef skip_glCompileShader
  void APIENTRY_GL4ES gl4es_glCompileShader(GLuint shader) {
@@ -88,7 +107,7 @@ index e829447..2f34b03 100644
      LOAD_GLES(glCompileShader);
  #ifndef direct_glCompileShader
      PUSH_IF_COMPILING(glCompileShader)
-@@ -579,6 +583,10 @@ AliasExport(void,glDisableVertexAttribArray,,(GLuint index));
+@@ -579,6 +584,10 @@ AliasExport(void,glDisableVertexAttribArray,,(GLuint index));
  #endif
  #ifndef skip_glDrawArrays
  void APIENTRY_GL4ES gl4es_glDrawArrays(GLenum mode, GLint first, GLsizei count) {
@@ -99,7 +118,7 @@ index e829447..2f34b03 100644
      LOAD_GLES(glDrawArrays);
  #ifndef direct_glDrawArrays
      PUSH_IF_COMPILING(glDrawArrays)
-@@ -599,6 +607,10 @@ AliasExport(void,glDrawBuffers(,,GLsizei n, const GLenum * bufs));
+@@ -599,6 +608,10 @@ AliasExport(void,glDrawBuffers(,,GLsizei n, const GLenum * bufs));
  #endif
  #ifndef skip_glDrawElements
  void APIENTRY_GL4ES gl4es_glDrawElements(GLenum mode, GLsizei count, GLenum type, const GLvoid * indices) {
@@ -110,7 +129,7 @@ index e829447..2f34b03 100644
      LOAD_GLES(glDrawElements);
  #ifndef direct_glDrawElements
      PUSH_IF_COMPILING(glDrawElements)
-@@ -1903,6 +1915,10 @@ AliasExport(void,glShaderBinary,,(GLsizei n, const GLuint * shaders, GLenum bina
+@@ -1903,6 +1916,10 @@ AliasExport(void,glShaderBinary,,(GLsizei n, const GLuint * shaders, GLenum bina
  #endif
  #ifndef skip_glShaderSource
  void APIENTRY_GL4ES gl4es_glShaderSource(GLuint shader, GLsizei count, const GLchar * const * string, const GLint * length) {
@@ -121,7 +140,7 @@ index e829447..2f34b03 100644
      LOAD_GLES(glShaderSource);
  #ifndef direct_glShaderSource
      PUSH_IF_COMPILING(glShaderSource)
-@@ -2353,6 +2369,10 @@ AliasExport(void,glUniformMatrix4fv,,(GLint location, GLsizei count, GLboolean t
+@@ -2353,6 +2370,10 @@ AliasExport(void,glUniformMatrix4fv,,(GLint location, GLsizei count, GLboolean t
  #endif
  #ifndef skip_glUseProgram
  void APIENTRY_GL4ES gl4es_glUseProgram(GLuint program) {
@@ -132,7 +151,7 @@ index e829447..2f34b03 100644
      LOAD_GLES(glUseProgram);
  #ifndef direct_glUseProgram
      PUSH_IF_COMPILING(glUseProgram)
-@@ -2453,6 +2473,10 @@ AliasExport(void,glVertexAttrib4fv,,(GLuint index, const GLfloat * v));
+@@ -2453,6 +2474,10 @@ AliasExport(void,glVertexAttrib4fv,,(GLuint index, const GLfloat * v));
  #endif
  #ifndef skip_glVertexAttribPointer
  void APIENTRY_GL4ES gl4es_glVertexAttribPointer(GLuint index, GLint size, GLenum type, GLboolean normalized, GLsizei stride, const GLvoid * pointer) {
