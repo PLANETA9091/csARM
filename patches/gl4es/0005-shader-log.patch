@@ -41,7 +41,7 @@ index 39aa58a..6f0aab8 100644
  void APIENTRY_GL4ES gl4es_glProgramStringARB(GLenum target, GLenum format, GLsizei len, const GLvoid *string) {
 +	{ static int csarmPA = 0;
 +	  if (++csarmPA <= 5 || (csarmPA % 200) == 0)
-+		__android_log_print(ANDROID_LOG_INFO, "CSARM_GLSL", "ARBPS#%d target=0x%x len=%d", csarmPA, target, len ? (int)*len : -1);
++		__android_log_print(ANDROID_LOG_INFO, "CSARM_GLSL", "ARBPS#%d target=0x%x len=%d", csarmPA, target, len);
 +	}
      DBG(printf("glProgramStringARB(%s, %s, %d, %p), source is\n%s\n=======\n", PrintEnum(target), PrintEnum(format), len, string, (const char*)string);)
      oldprogram_t* old = NULL;
