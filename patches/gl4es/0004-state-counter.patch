@@ -1,87 +1,108 @@
+diff --git a/src/gl/program.c b/src/gl/program.c
+index 2eaeb02..20dceb6 100644
 --- a/src/gl/program.c
 +++ b/src/gl/program.c
-@@ -809,5 +809,6 @@
+@@ -367,6 +367,7 @@ void APIENTRY_GL4ES gl4es_glGetProgramInfoLog(GLuint program, GLsizei maxLength,
  }
  
-+    { static int csarmS_useprg = 0; if (++csarmS_useprg <= 3 || (csarmS_useprg % 200) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "useprg#%d prog=%u", csarmS_useprg, program); } /* csARM r114 counter useprg */
- void APIENTRY_GL4ES gl4es_glUseProgram(GLuint program) {
-     DBG(printf("glUseProgram(%d) old=%d\n", program, glstate->glsl->program);)
-     PUSH_IF_COMPILING(glUseProgram);
-@@ -728,5 +728,6 @@
- }
- 
-+    { static int csarmS_lnk = 0; if (++csarmS_lnk <= 3 || (csarmS_lnk % 20) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "lnk#%d id=%u", csarmS_lnk, program); } /* csARM r114 counter lnk */
- void APIENTRY_GL4ES gl4es_glLinkProgram(GLuint program) {
-     DBG(printf("glLinkProgram(%d)\n", program);)
-     FLUSH_BEGINEND;
-@@ -367,5 +367,6 @@
- }
- 
-+    { static int csarmS_pgstat = 0; if (++csarmS_pgstat <= 3 || (csarmS_pgstat % 20) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "pgstat#%d id=%u pn=0x%x st=%d", csarmS_pgstat, program, (unsigned)pname, params ? *params : -99); } /* csARM r114 counter pgstat */
  void APIENTRY_GL4ES gl4es_glGetProgramiv(GLuint program, GLenum pname, GLint *params) {
++    { static int csarmS_pgstat = 0; if (++csarmS_pgstat <= 3 || (csarmS_pgstat % 20) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "pgstat#%d id=%u pn=0x%x st=%d", csarmS_pgstat, program, (unsigned)pname, params ? *params : -99); } /* csARM r114 counter pgstat */
      DBG(printf("glGetProgramiv(%d, %s, %p)\n", program, PrintEnum(pname), params);)
      FLUSH_BEGINEND;
+     CHECK_PROGRAM(void, program)
+@@ -728,6 +729,7 @@ void APIENTRY_GL4ES gl4es_glProgramBinary(GLuint program, GLenum binaryFormat, c
+ }
+ 
+ void APIENTRY_GL4ES gl4es_glLinkProgram(GLuint program) {
++    { static int csarmS_lnk = 0; if (++csarmS_lnk <= 3 || (csarmS_lnk % 20) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "lnk#%d id=%u", csarmS_lnk, program); } /* csARM r114 counter lnk */
+     DBG(printf("glLinkProgram(%d)\n", program);)
+     FLUSH_BEGINEND;
+     CHECK_PROGRAM(void, program)
+@@ -809,6 +811,7 @@ void APIENTRY_GL4ES gl4es_glLinkProgram(GLuint program) {
+ }
+ 
+ void APIENTRY_GL4ES gl4es_glUseProgram(GLuint program) {
++    { static int csarmS_useprg = 0; if (++csarmS_useprg <= 3 || (csarmS_useprg % 200) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "useprg#%d prog=%u", csarmS_useprg, program); } /* csARM r114 counter useprg */
+     DBG(printf("glUseProgram(%d) old=%d\n", program, glstate->glsl->program);)
+     PUSH_IF_COMPILING(glUseProgram);
+     if(program==0) {
+diff --git a/src/gl/raster.c b/src/gl/raster.c
+index 102cdcd..ecd308c 100644
 --- a/src/gl/raster.c
 +++ b/src/gl/raster.c
-@@ -79,5 +79,6 @@
+@@ -79,6 +79,7 @@ void APIENTRY_GL4ES gl4es_glWindowPos3f(GLfloat x, GLfloat y, GLfloat z) {
  }
  
-+    { static int csarmS_viewport = 0; if (++csarmS_viewport <= 3 || (csarmS_viewport % 200) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "viewport#%d %dx%d@%d,%d", csarmS_viewport, width, height, x, y); } /* csARM r114 counter viewport */
  void APIENTRY_GL4ES gl4es_glViewport(GLint x, GLint y, GLsizei width, GLsizei height) {
++    { static int csarmS_viewport = 0; if (++csarmS_viewport <= 3 || (csarmS_viewport % 200) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "viewport#%d %dx%d@%d,%d", csarmS_viewport, width, height, x, y); } /* csARM r114 counter viewport */
  	if (glstate->fbo.current_fb->id != 0) {
      	gltexture_t *tex = gl4es_getTexture(glstate->fbo.current_fb->t_color[0], glstate->fbo.current_fb->color[0]);
+ 		if (tex->fbtex_ratio > 0.0f) {
+diff --git a/src/gl/enable.c b/src/gl/enable.c
+index 142223b..cf725fa 100644
 --- a/src/gl/enable.c
 +++ b/src/gl/enable.c
-@@ -286,5 +286,6 @@
+@@ -286,6 +286,7 @@ static void proxy_glEnable(GLenum cap, bool enable, void (APIENTRY_GLES *next)(G
  }
  
-+    { static int csarmS_enable = 0; if (++csarmS_enable <= 3 || (csarmS_enable % 2000) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "enable#%d cap=0x%x", csarmS_enable, (int)cap); } /* csARM r114 counter enable */
  void APIENTRY_GL4ES gl4es_glEnable(GLenum cap) {
++    { static int csarmS_enable = 0; if (++csarmS_enable <= 3 || (csarmS_enable % 2000) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "enable#%d cap=0x%x", csarmS_enable, (int)cap); } /* csARM r114 counter enable */
      DBG(printf("glEnable(%s), glstate->list.pending=%d\n", PrintEnum(cap), glstate->list.pending);)
      if(!glstate->list.pending) {
+         PUSH_IF_COMPILING(glEnable)
+diff --git a/src/gl/uniform.c b/src/gl/uniform.c
+index 98b5614..3664b3c 100644
 --- a/src/gl/uniform.c
 +++ b/src/gl/uniform.c
-@@ -292,5 +292,6 @@
+@@ -292,6 +292,7 @@ void APIENTRY_GL4ES gl4es_glUniform4f(GLint location, GLfloat v0, GLfloat v1, GL
      GoUniformfv(glprogram, location, 4, 1, fl);
  }
-+    { static int csarmS_unif1i = 0; if (++csarmS_unif1i <= 3 || (csarmS_unif1i % 1000) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "unif1i#%d loc=%d v=%d", csarmS_unif1i, location, v0); } /* csARM r114 counter unif1i */
  void APIENTRY_GL4ES gl4es_glUniform1i(GLint location, GLint v0) {
++    { static int csarmS_unif1i = 0; if (++csarmS_unif1i <= 3 || (csarmS_unif1i % 1000) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "unif1i#%d loc=%d v=%d", csarmS_unif1i, location, v0); } /* csARM r114 counter unif1i */
      DBG(printf("glUniform1i(%d, %d)\n", location, v0);)
      PUSH_IF_COMPILING(glUniform1i);
-@@ -352,5 +352,6 @@
+     GLuint program = glstate->glsl->program;
+@@ -352,6 +353,7 @@ void APIENTRY_GL4ES gl4es_glUniform3fv(GLint location, GLsizei count, const GLfl
      GoUniformfv(glprogram, location, 3, count, value);
  }
-+    { static int csarmS_unif4fv = 0; if (++csarmS_unif4fv <= 3 || (csarmS_unif4fv % 1000) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "unif4fv#%d loc=%d cnt=%d", csarmS_unif4fv, location, count); } /* csARM r114 counter unif4fv */
  void APIENTRY_GL4ES gl4es_glUniform4fv(GLint location, GLsizei count, const GLfloat *value) {
++    { static int csarmS_unif4fv = 0; if (++csarmS_unif4fv <= 3 || (csarmS_unif4fv % 1000) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "unif4fv#%d loc=%d cnt=%d", csarmS_unif4fv, location, count); } /* csARM r114 counter unif4fv */
      DBG(printf("glUniform4fv(%d, %d, %p) =>(%f %f, %f, %f)\n", location, count, value, value[0], value[1], value[2], value[3]);)
      PUSH_IF_COMPILING(glUniform4fv);
-@@ -636,5 +636,6 @@
+     GLuint program = glstate->glsl->program; 
+@@ -636,6 +638,7 @@ void GoUniformMatrix3fv(program_t *glprogram, GLint location, GLsizei count, GLb
          errorShim(GL_INVALID_OPERATION);    // no GLSL hardware
  }
-+    { static int csarmS_unifm4 = 0; if (++csarmS_unifm4 <= 3 || (csarmS_unifm4 % 1000) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "unifm4#%d loc=%d cnt=%d", csarmS_unifm4, location, count); } /* csARM r114 counter unifm4 */
  void APIENTRY_GL4ES gl4es_glUniformMatrix4fv(GLint location, GLsizei count, GLboolean transpose, const GLfloat *value) {
++    { static int csarmS_unifm4 = 0; if (++csarmS_unifm4 <= 3 || (csarmS_unifm4 % 1000) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "unifm4#%d loc=%d cnt=%d", csarmS_unifm4, location, count); } /* csARM r114 counter unifm4 */
      DBG(printf("glUniformMatrix4fv(%d, %d, %d, %p) p=>(%f, %f, %f, %f, %f...)\n", location, count, transpose, value, value[0], value[1], value[2], value[3], value[4]);)
      PUSH_IF_COMPILING(glUniformMatrix4fv);
+     GLuint program = glstate->glsl->program;
+diff --git a/src/gl/shader.c b/src/gl/shader.c
+index 0bde8f1..5479919 100644
 --- a/src/gl/shader.c
 +++ b/src/gl/shader.c
-@@ -145,5 +145,6 @@
+@@ -116,6 +116,7 @@ void APIENTRY_GL4ES gl4es_glDeleteShader(GLuint shader) {
  }
  
-+    { static int csarmS_shsrc = 0; if (++csarmS_shsrc <= 3 || (csarmS_shsrc % 20) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "shsrc#%d id=%u cnt=%d", csarmS_shsrc, shader, (int)count); } /* csARM r114 counter shsrc */
- void APIENTRY_GL4ES gl4es_glShaderSource(GLuint shader, GLsizei count, const GLchar * const *string, const GLint *length) {
-     DBG(printf("glShaderSource(%d, %d, %p, %p)\n", shader, count, string, length);)
-     // sanity check
-@@ -116,5 +116,6 @@
- }
- 
-+    { static int csarmS_shcomp = 0; if (++csarmS_shcomp <= 3 || (csarmS_shcomp % 20) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "shcomp#%d id=%u", csarmS_shcomp, shader); } /* csARM r114 counter shcomp */
  void APIENTRY_GL4ES gl4es_glCompileShader(GLuint shader) {
++    { static int csarmS_shcomp = 0; if (++csarmS_shcomp <= 3 || (csarmS_shcomp % 20) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "shcomp#%d id=%u", csarmS_shcomp, shader); } /* csARM r114 counter shcomp */
      DBG(printf("glCompileShader(%d)\n", shader);)
      // look for the shader
-@@ -308,5 +308,6 @@
+     CHECK_SHADER(void, shader)
+@@ -145,6 +146,7 @@ void APIENTRY_GL4ES gl4es_glCompileShader(GLuint shader) {
  }
  
-+    { static int csarmS_shstat = 0; if (++csarmS_shstat <= 3 || (csarmS_shstat % 20) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "shstat#%d id=%u pn=0x%x st=%d", csarmS_shstat, shader, (unsigned)pname, params ? *params : -99); } /* csARM r114 counter shstat */
+ void APIENTRY_GL4ES gl4es_glShaderSource(GLuint shader, GLsizei count, const GLchar * const *string, const GLint *length) {
++    { static int csarmS_shsrc = 0; if (++csarmS_shsrc <= 3 || (csarmS_shsrc % 20) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "shsrc#%d id=%u cnt=%d", csarmS_shsrc, shader, (int)count); } /* csARM r114 counter shsrc */
+     DBG(printf("glShaderSource(%d, %d, %p, %p)\n", shader, count, string, length);)
+     // sanity check
+     if(count<=0) {
+@@ -308,6 +310,7 @@ void APIENTRY_GL4ES gl4es_glGetShaderInfoLog(GLuint shader, GLsizei maxLength, G
+ }
+ 
  void APIENTRY_GL4ES gl4es_glGetShaderiv(GLuint shader, GLenum pname, GLint *params) {
++    { static int csarmS_shstat = 0; if (++csarmS_shstat <= 3 || (csarmS_shstat % 20) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4S", "shstat#%d id=%u pn=0x%x st=%d", csarmS_shstat, shader, (unsigned)pname, params ? *params : -99); } /* csARM r114 counter shstat */
      DBG(printf("glGetShaderiv(%d, %s, %p)\n", shader, PrintEnum(pname), params);)
      // find shader
+     CHECK_SHADER(void, shader)
