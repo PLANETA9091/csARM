@@ -47,16 +47,10 @@ index 39aa58a..6f0aab8 100644
      oldprogram_t* old = NULL;
      int vertex;
 diff --git a/src/gl/shader.c b/src/gl/shader.c
-index 5479919..22f1c8e 100644
+index 5479919..364be9d 100644
 --- a/src/gl/shader.c
 +++ b/src/gl/shader.c
-@@ -1,4 +1,5 @@
- #include "shader.h"
-+#include <android/log.h> /* csARM r112b shader-log */
- 
- #include "../glx/hardext.h"
- #include "debug.h"
-@@ -141,6 +142,29 @@ void APIENTRY_GL4ES gl4es_glCompileShader(GLuint shader) {
+@@ -141,6 +141,29 @@ void APIENTRY_GL4ES gl4es_glCompileShader(GLuint shader) {
                  printf("Compiler message is\n%s\nLIBGL: End of Error log\n", tmp);
              }
          }
