@@ -1,8 +1,14 @@
 diff --git a/src/gl/program.c b/src/gl/program.c
-index 2eaeb02..20dceb6 100644
+index 2eaeb02..59c95ed 100644
 --- a/src/gl/program.c
 +++ b/src/gl/program.c
-@@ -367,6 +367,7 @@ void APIENTRY_GL4ES gl4es_glGetProgramInfoLog(GLuint program, GLsizei maxLength,
+@@ -1,4 +1,5 @@
+ #include "program.h"
++#include <android/log.h> /* csARM r112b counters */
+ 
+ #include <stdlib.h>
+ #include <string.h>
+@@ -367,6 +368,7 @@ void APIENTRY_GL4ES gl4es_glGetProgramInfoLog(GLuint program, GLsizei maxLength,
  }
  
  void APIENTRY_GL4ES gl4es_glGetProgramiv(GLuint program, GLenum pname, GLint *params) {
@@ -10,7 +16,7 @@ index 2eaeb02..20dceb6 100644
      DBG(printf("glGetProgramiv(%d, %s, %p)\n", program, PrintEnum(pname), params);)
      FLUSH_BEGINEND;
      CHECK_PROGRAM(void, program)
-@@ -728,6 +729,7 @@ void APIENTRY_GL4ES gl4es_glProgramBinary(GLuint program, GLenum binaryFormat, c
+@@ -728,6 +730,7 @@ void APIENTRY_GL4ES gl4es_glProgramBinary(GLuint program, GLenum binaryFormat, c
  }
  
  void APIENTRY_GL4ES gl4es_glLinkProgram(GLuint program) {
@@ -18,7 +24,7 @@ index 2eaeb02..20dceb6 100644
      DBG(printf("glLinkProgram(%d)\n", program);)
      FLUSH_BEGINEND;
      CHECK_PROGRAM(void, program)
-@@ -809,6 +811,7 @@ void APIENTRY_GL4ES gl4es_glLinkProgram(GLuint program) {
+@@ -809,6 +812,7 @@ void APIENTRY_GL4ES gl4es_glLinkProgram(GLuint program) {
  }
  
  void APIENTRY_GL4ES gl4es_glUseProgram(GLuint program) {
@@ -27,10 +33,16 @@ index 2eaeb02..20dceb6 100644
      PUSH_IF_COMPILING(glUseProgram);
      if(program==0) {
 diff --git a/src/gl/raster.c b/src/gl/raster.c
-index 102cdcd..ecd308c 100644
+index 102cdcd..893e043 100644
 --- a/src/gl/raster.c
 +++ b/src/gl/raster.c
-@@ -79,6 +79,7 @@ void APIENTRY_GL4ES gl4es_glWindowPos3f(GLfloat x, GLfloat y, GLfloat z) {
+@@ -1,4 +1,5 @@
+ #include "raster.h"
++#include <android/log.h> /* csARM r112b counters */
+ 
+ #include <math.h>
+ 
+@@ -79,6 +80,7 @@ void APIENTRY_GL4ES gl4es_glWindowPos3f(GLfloat x, GLfloat y, GLfloat z) {
  }
  
  void APIENTRY_GL4ES gl4es_glViewport(GLint x, GLint y, GLsizei width, GLsizei height) {
@@ -39,10 +51,16 @@ index 102cdcd..ecd308c 100644
      	gltexture_t *tex = gl4es_getTexture(glstate->fbo.current_fb->t_color[0], glstate->fbo.current_fb->color[0]);
  		if (tex->fbtex_ratio > 0.0f) {
 diff --git a/src/gl/enable.c b/src/gl/enable.c
-index 142223b..cf725fa 100644
+index 142223b..d2b8fe3 100644
 --- a/src/gl/enable.c
 +++ b/src/gl/enable.c
-@@ -286,6 +286,7 @@ static void proxy_glEnable(GLenum cap, bool enable, void (APIENTRY_GLES *next)(G
+@@ -1,4 +1,5 @@
+ #include "gl4es.h"
++#include <android/log.h> /* csARM r112b counters */
+ #include "glstate.h"
+ #include "init.h"
+ #include "loader.h"
+@@ -286,6 +287,7 @@ static void proxy_glEnable(GLenum cap, bool enable, void (APIENTRY_GLES *next)(G
  }
  
  void APIENTRY_GL4ES gl4es_glEnable(GLenum cap) {
@@ -51,10 +69,16 @@ index 142223b..cf725fa 100644
      if(!glstate->list.pending) {
          PUSH_IF_COMPILING(glEnable)
 diff --git a/src/gl/uniform.c b/src/gl/uniform.c
-index 98b5614..3664b3c 100644
+index 98b5614..b719a06 100644
 --- a/src/gl/uniform.c
 +++ b/src/gl/uniform.c
-@@ -292,6 +292,7 @@ void APIENTRY_GL4ES gl4es_glUniform4f(GLint location, GLfloat v0, GLfloat v1, GL
+@@ -1,4 +1,5 @@
+ #include "uniform.h"
++#include <android/log.h> /* csARM r112b counters */
+ 
+ #include "../glx/hardext.h"
+ #include "gl4es.h"
+@@ -292,6 +293,7 @@ void APIENTRY_GL4ES gl4es_glUniform4f(GLint location, GLfloat v0, GLfloat v1, GL
      GoUniformfv(glprogram, location, 4, 1, fl);
  }
  void APIENTRY_GL4ES gl4es_glUniform1i(GLint location, GLint v0) {
@@ -62,7 +86,7 @@ index 98b5614..3664b3c 100644
      DBG(printf("glUniform1i(%d, %d)\n", location, v0);)
      PUSH_IF_COMPILING(glUniform1i);
      GLuint program = glstate->glsl->program;
-@@ -352,6 +353,7 @@ void APIENTRY_GL4ES gl4es_glUniform3fv(GLint location, GLsizei count, const GLfl
+@@ -352,6 +354,7 @@ void APIENTRY_GL4ES gl4es_glUniform3fv(GLint location, GLsizei count, const GLfl
      GoUniformfv(glprogram, location, 3, count, value);
  }
  void APIENTRY_GL4ES gl4es_glUniform4fv(GLint location, GLsizei count, const GLfloat *value) {
@@ -70,7 +94,7 @@ index 98b5614..3664b3c 100644
      DBG(printf("glUniform4fv(%d, %d, %p) =>(%f %f, %f, %f)\n", location, count, value, value[0], value[1], value[2], value[3]);)
      PUSH_IF_COMPILING(glUniform4fv);
      GLuint program = glstate->glsl->program; 
-@@ -636,6 +638,7 @@ void GoUniformMatrix3fv(program_t *glprogram, GLint location, GLsizei count, GLb
+@@ -636,6 +639,7 @@ void GoUniformMatrix3fv(program_t *glprogram, GLint location, GLsizei count, GLb
          errorShim(GL_INVALID_OPERATION);    // no GLSL hardware
  }
  void APIENTRY_GL4ES gl4es_glUniformMatrix4fv(GLint location, GLsizei count, GLboolean transpose, const GLfloat *value) {
@@ -79,10 +103,16 @@ index 98b5614..3664b3c 100644
      PUSH_IF_COMPILING(glUniformMatrix4fv);
      GLuint program = glstate->glsl->program;
 diff --git a/src/gl/shader.c b/src/gl/shader.c
-index 0bde8f1..5479919 100644
+index 0bde8f1..1b4f1a7 100644
 --- a/src/gl/shader.c
 +++ b/src/gl/shader.c
-@@ -116,6 +116,7 @@ void APIENTRY_GL4ES gl4es_glDeleteShader(GLuint shader) {
+@@ -1,4 +1,5 @@
+ #include "shader.h"
++#include <android/log.h> /* csARM r112b counters */
+ 
+ #include "../glx/hardext.h"
+ #include "debug.h"
+@@ -116,6 +117,7 @@ void APIENTRY_GL4ES gl4es_glDeleteShader(GLuint shader) {
  }
  
  void APIENTRY_GL4ES gl4es_glCompileShader(GLuint shader) {
@@ -90,7 +120,7 @@ index 0bde8f1..5479919 100644
      DBG(printf("glCompileShader(%d)\n", shader);)
      // look for the shader
      CHECK_SHADER(void, shader)
-@@ -145,6 +146,7 @@ void APIENTRY_GL4ES gl4es_glCompileShader(GLuint shader) {
+@@ -145,6 +147,7 @@ void APIENTRY_GL4ES gl4es_glCompileShader(GLuint shader) {
  }
  
  void APIENTRY_GL4ES gl4es_glShaderSource(GLuint shader, GLsizei count, const GLchar * const *string, const GLint *length) {
@@ -98,7 +128,7 @@ index 0bde8f1..5479919 100644
      DBG(printf("glShaderSource(%d, %d, %p, %p)\n", shader, count, string, length);)
      // sanity check
      if(count<=0) {
-@@ -308,6 +310,7 @@ void APIENTRY_GL4ES gl4es_glGetShaderInfoLog(GLuint shader, GLsizei maxLength, G
+@@ -308,6 +311,7 @@ void APIENTRY_GL4ES gl4es_glGetShaderInfoLog(GLuint shader, GLsizei maxLength, G
  }
  
  void APIENTRY_GL4ES gl4es_glGetShaderiv(GLuint shader, GLenum pname, GLint *params) {
