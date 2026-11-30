@@ -1,20 +1,19 @@
 diff --git a/src/gl/drawing.c b/src/gl/drawing.c
-index b3de0a9..f43d619 100644
+index 87c94d4..087388c 100644
 --- a/src/gl/drawing.c
 +++ b/src/gl/drawing.c
-@@ -457,7 +457,11 @@ if(count>500000) return;
- #define MIN_BATCH  globals4es.minbatch
+@@ -459,6 +459,10 @@ if(count>500000) return;
  #define MAX_BATCH  globals4es.maxbatch
  
-     { static int csarmN_range = 0; if (++csarmN_range <= 3 || (csarmN_range % 500) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4D", "range#%d mode=0x%x start=%u end=%u count=%d type=0x%x", csarmN_range, (int)mode, start, end, count, (int)type); } /* csARM r112b counter range */
  void APIENTRY_GL4ES gl4es_glDrawRangeElements(GLenum mode, GLuint start, GLuint end, GLsizei count, GLenum type, const void *indices) {
 +	{ static int csarmDR = 0;
 +	  if (++csarmDR <= 5 || (csarmDR % 200) == 0)
 +		__android_log_print(ANDROID_LOG_INFO, "CSARM_GLSL", "DRE#%d mode=0x%x n=%d type=0x%x start=%u end=%u", csarmDR, mode, count, type, start, end);
 +	}
+     { static int csarmN_range = 0; if (++csarmN_range <= 3 || (csarmN_range % 500) == 0) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4D", "range#%d mode=0x%x start=%u end=%u count=%d type=0x%x", csarmN_range, (int)mode, start, end, count, (int)type); } /* csARM r112b counter range */
      DBG(printf("glDrawRangeElements(%s, %i, %i, %i, %s, @%p), inlist=%i, pending=%d\n", PrintEnum(mode), start, end, count, PrintEnum(type), indices, (glstate->list.active)?1:0, glstate->list.pending);)
      count = adjust_vertices(mode, count);
-@@ -1230,6 +1234,10 @@ AliasExport(void,glDrawElementsBaseVertex,ARB,(GLenum mode, GLsizei count, GLenu
+@@ -1236,6 +1240,10 @@ AliasExport(void,glDrawElementsBaseVertex,ARB,(GLenum mode, GLsizei count, GLenu
  
  
  void APIENTRY_GL4ES gl4es_glDrawRangeElementsBaseVertex(GLenum mode, GLuint start, GLuint end, GLsizei count, GLenum type, const void *indices, GLint basevertex) {
@@ -41,10 +40,10 @@ index 39aa58a..e51d2f5 100644
      oldprogram_t* old = NULL;
      int vertex;
 diff --git a/src/gl/shader.c b/src/gl/shader.c
-index 0bde8f1..e856ff0 100644
+index 5479919..364be9d 100644
 --- a/src/gl/shader.c
 +++ b/src/gl/shader.c
-@@ -140,6 +140,29 @@ void APIENTRY_GL4ES gl4es_glCompileShader(GLuint shader) {
+@@ -141,6 +141,29 @@ void APIENTRY_GL4ES gl4es_glCompileShader(GLuint shader) {
                  printf("Compiler message is\n%s\nLIBGL: End of Error log\n", tmp);
              }
          }
