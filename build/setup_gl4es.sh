@@ -150,6 +150,22 @@ sed -i 's@void APIENTRY_GL4ES gl4es_glBindFramebuffer(@__attribute__((visibility
 grep -q 'visibility("default"))) void APIENTRY_GL4ES gl4es_glBindFramebuffer' src/gl/framebuffers.c || { echo "::error::framebuffers.c bind export failed"; exit 1; }
 sed -i 's@void APIENTRY_GL4ES gl4es_glGetIntegerv(@__attribute__((visibility("default"))) void APIENTRY_GL4ES gl4es_glGetIntegerv(@' src/gl/getter.c
 grep -q 'visibility("default"))) void APIENTRY_GL4ES gl4es_glGetIntegerv' src/gl/getter.c || { echo "::error::getter.c getiv export failed"; exit 1; }
+# csARM round 321: shader-program lifecycle counters.  #320 proved the
+# engine renders EVERY frame (DIP#6.27M, world nv=8417, 4x1024x1024 RT
+# viewports, 377k UseProgram calls) but 1886/1886 sampled UseProgram calls
+# passed prog=0 - no shader program is ever bound, so every draw fails with
+# GL_INVALID_OPERATION and nothing is rendered anywhere (hence 246 empty
+# complete FBOs).  Count program creation / linking / binding to find where
+# the programs die: cprog# (creates), link# (link requests), uprog# (sampled
+# binding ids).
+sed -i 's@#include "program.h"@#include "program.h"\n#include <android/log.h> /* csARM r321 */@' src/gl/program.c
+grep -q 'android/log.h> /\* csARM r321 \*/' src/gl/program.c || { echo "::error::program.c log include failed"; exit 1; }
+sed -i 's@GLuint APIENTRY_GL4ES gl4es_glCreateProgram(void) {@GLuint APIENTRY_GL4ES gl4es_glCreateProgram(void) {\n    { static int csarmN_cprog = 0; if ((++csarmN_cprog % 50) == 1) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "cprog#%d", csarmN_cprog); } /* csARM r321 create counter */@' src/gl/program.c
+grep -q 'csarmN_cprog' src/gl/program.c || { echo "::error::program.c create counter failed"; exit 1; }
+sed -i 's@void APIENTRY_GL4ES gl4es_glLinkProgram(GLuint program) {@void APIENTRY_GL4ES gl4es_glLinkProgram(GLuint program) {\n    { static int csarmN_link = 0; if ((++csarmN_link % 20) == 1) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "link#%d prog=%u", csarmN_link, program); } /* csARM r321 link counter */@' src/gl/program.c
+grep -q 'csarmN_link' src/gl/program.c || { echo "::error::program.c link counter failed"; exit 1; }
+sed -i 's@void APIENTRY_GL4ES gl4es_glUseProgram(GLuint program) {@void APIENTRY_GL4ES gl4es_glUseProgram(GLuint program) {\n    { static int csarmN_uprog = 0; if ((++csarmN_uprog % 500) == 1) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "uprog#%d id=%u", csarmN_uprog, program); } /* csARM r321 useprogram counter */@' src/gl/program.c
+grep -q 'csarmN_uprog' src/gl/program.c || { echo "::error::program.c useprogram counter failed"; exit 1; }
 # csARM round 100a: the EGL wrapper ships with SONAME "libEGL.so" (file
 # libEGL.so, copied to libEGLgl4es.so).  CMake derives SONAME from the
 # output file name, so SUFFIX ".so" (was ".so.1") bakes soname=libEGL.so:
