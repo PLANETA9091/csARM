@@ -182,6 +182,54 @@ sed -i 's@void APIENTRY_GL4ES gl4es_glAttachShader(GLuint program, GLuint shader
 grep -q 'csarmN_att' src/gl/program.c || { echo "::error::program.c attach counter failed"; exit 1; }
 sed -i 's@void APIENTRY_GL4ES gl4es_glGetProgramiv(GLuint program, GLenum pname, GLint \*params) {@void APIENTRY_GL4ES gl4es_glGetProgramiv(GLuint program, GLenum pname, GLint \*params) {\n    { static int csarmN_gpvi = 0; if ((++csarmN_gpvi <= 100 || (csarmN_gpvi % 100) == 0)) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "gpvi#%d prog=%u pname=0x%x", csarmN_gpvi, program, (int)pname); } /* csARM r322 getprogramiv counter */@' src/gl/program.c
 grep -q 'csarmN_gpvi' src/gl/program.c || { echo "::error::program.c getprogramiv counter failed"; exit 1; }
+# csARM round 323: implement the separate-shader-object entry points.
+# #322 verdict: 48 shaders created AND compiled (cshd#48, cmpl#48) but only
+# 3 programs / 6 attaches / 3 links - the engine compiles shaders yet never
+# assembles them into programs through the classic path.  CS:GO togl (GL
+# 3.2+) builds its pipeline through glCreateShaderProgramv, which gl4es
+# does not implement, so the engine's shader system silently degrades to
+# program 0 (583k UseProgram(0) calls).  Provide glCreateShaderProgramv on
+# top of the gl4es API (create+source+compile+attach+link) and
+# glProgramParameteri (accept+log), both exported from libGL.so so the
+# engine's dlsym lookup finds them.  Every call is logged as cspv#/pparam#.
+cat > /tmp/csarm_cspv.c <<'CSARMEOF'
+/* csARM r323 separate-shader-object entry points */
+GLuint APIENTRY_GL4ES gl4es_glCreateShader(GLenum type);
+void APIENTRY_GL4ES gl4es_glShaderSource(GLuint shader, GLsizei count, const GLchar * const *string, const GLint *length);
+void APIENTRY_GL4ES gl4es_glCompileShader(GLuint shader);
+void APIENTRY_GL4ES gl4es_glAttachShader(GLuint program, GLuint shader);
+void APIENTRY_GL4ES gl4es_glLinkProgram(GLuint program);
+void APIENTRY_GL4ES gl4es_glGetShaderiv(GLuint shader, GLenum pname, GLint *params);
+GLuint APIENTRY_GL4ES gl4es_glCreateProgram(void);
+
+__attribute__((visibility("default"))) GLuint glCreateShaderProgramv(GLenum type, GLsizei count, const GLchar **strings) {
+    static int csarmN_cspv = 0;
+    int csarmN_n = ++csarmN_cspv;
+    __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "cspv#%d type=0x%x count=%d", csarmN_n, (int)type, count);
+    GLuint csarm_sh = gl4es_glCreateShader(type);
+    gl4es_glShaderSource(csarm_sh, count, strings, NULL);
+    gl4es_glCompileShader(csarm_sh);
+    GLuint csarm_pr = gl4es_glCreateProgram();
+    gl4es_glAttachShader(csarm_pr, csarm_sh);
+    gl4es_glLinkProgram(csarm_pr);
+    GLint csarm_ok = 0;
+    gl4es_glGetShaderiv(csarm_sh, 0x8B81 /*COMPILE_STATUS*/, &csarm_ok);
+    if (!csarm_ok) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "cspv#%d FAILED compile", csarmN_n);
+    return csarm_pr;
+}
+
+__attribute__((visibility("default"))) void glProgramParameteri(GLuint program, GLenum pname, GLint value) {
+    static int csarmN_ppi = 0;
+    if ((++csarmN_ppi <= 100 || (csarmN_ppi % 100) == 0)) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "pparam#%d prog=%u pname=0x%x val=%d", csarmN_ppi, program, (int)pname, value);
+}
+CSARMEOF
+cat /tmp/csarm_cspv.c >> src/gl/program.c
+grep -q 'glCreateShaderProgramv' src/gl/program.c || { echo "::error::program.c cspv append failed"; exit 1; }
+# csARM r323b: log what GL the engine SEES (first queries per pname).
+sed -i '1i #include <android/log.h> /* csARM r323 */' src/gl/getter.c
+grep -q 'android/log.h> /\* csARM r323 \*/' src/gl/getter.c || { echo "::error::getter.c log include failed"; exit 1; }
+sed -i 's@const GLubyte\* APIENTRY_GL4ES gl4es_glGetString(GLenum name) {@const GLubyte\* APIENTRY_GL4ES gl4es_glGetString(GLenum name) {\n    { static int csarmN_gstr = 0; if ((++csarmN_gstr <= 12) \&\& name != 0x1F00) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "getstr#%d name=0x%x", csarmN_gstr, (int)name); } /* csARM r323 */@' src/gl/getter.c
+grep -q 'csarmN_gstr' src/gl/getter.c || { echo "::error::getter.c getstring counter failed"; exit 1; }
 # csARM round 100a: the EGL wrapper ships with SONAME "libEGL.so" (file
 # libEGL.so, copied to libEGLgl4es.so).  CMake derives SONAME from the
 # output file name, so SUFFIX ".so" (was ".so.1") bakes soname=libEGL.so:
