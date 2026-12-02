@@ -160,12 +160,28 @@ grep -q 'visibility("default"))) void APIENTRY_GL4ES gl4es_glGetIntegerv' src/gl
 # binding ids).
 sed -i 's@#include "program.h"@#include "program.h"\n#include <android/log.h> /* csARM r321 */@' src/gl/program.c
 grep -q 'android/log.h> /\* csARM r321 \*/' src/gl/program.c || { echo "::error::program.c log include failed"; exit 1; }
-sed -i 's@GLuint APIENTRY_GL4ES gl4es_glCreateProgram(void) {@GLuint APIENTRY_GL4ES gl4es_glCreateProgram(void) {\n    { static int csarmN_cprog = 0; if ((++csarmN_cprog % 50) == 1) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "cprog#%d", csarmN_cprog); } /* csARM r321 create counter */@' src/gl/program.c
+sed -i 's@GLuint APIENTRY_GL4ES gl4es_glCreateProgram(void) {@GLuint APIENTRY_GL4ES gl4es_glCreateProgram(void) {\n    { static int csarmN_cprog = 0; if ((++csarmN_cprog <= 200 || (csarmN_cprog % 200) == 0)) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "cprog#%d", csarmN_cprog); } /* csARM r321 create counter */@' src/gl/program.c
 grep -q 'csarmN_cprog' src/gl/program.c || { echo "::error::program.c create counter failed"; exit 1; }
-sed -i 's@void APIENTRY_GL4ES gl4es_glLinkProgram(GLuint program) {@void APIENTRY_GL4ES gl4es_glLinkProgram(GLuint program) {\n    { static int csarmN_link = 0; if ((++csarmN_link % 20) == 1) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "link#%d prog=%u", csarmN_link, program); } /* csARM r321 link counter */@' src/gl/program.c
+sed -i 's@void APIENTRY_GL4ES gl4es_glLinkProgram(GLuint program) {@void APIENTRY_GL4ES gl4es_glLinkProgram(GLuint program) {\n    { static int csarmN_link = 0; if ((++csarmN_link <= 200 || (csarmN_link % 200) == 0)) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "link#%d prog=%u", csarmN_link, program); } /* csARM r321 link counter */@' src/gl/program.c
 grep -q 'csarmN_link' src/gl/program.c || { echo "::error::program.c link counter failed"; exit 1; }
 sed -i 's@void APIENTRY_GL4ES gl4es_glUseProgram(GLuint program) {@void APIENTRY_GL4ES gl4es_glUseProgram(GLuint program) {\n    { static int csarmN_uprog = 0; if ((++csarmN_uprog % 500) == 1) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "uprog#%d id=%u", csarmN_uprog, program); } /* csARM r321 useprogram counter */@' src/gl/program.c
 grep -q 'csarmN_uprog' src/gl/program.c || { echo "::error::program.c useprogram counter failed"; exit 1; }
+# csARM round 322: full shader-pipeline chain counters.  #321 showed
+# UseProgram(0) 583k times with <=50 CreateProgram and <=20 links - the
+# engine barely creates programs through gl4es.  Trace the whole chain:
+# cshd# (CreateShader), cmpl# (CompileShader), att# (AttachShader),
+# gpvi# (GetProgramiv queries - does the engine even check LINK_STATUS?),
+# and widen cprog#/link# logging to every call up to 200.
+sed -i '1i #include <android/log.h> /* csARM r322 */' src/gl/shader.c
+grep -q 'android/log.h> /\* csARM r322 \*/' src/gl/shader.c || { echo "::error::shader.c log include failed"; exit 1; }
+sed -i 's@GLuint APIENTRY_GL4ES gl4es_glCreateShader(GLenum shaderType) {@GLuint APIENTRY_GL4ES gl4es_glCreateShader(GLenum shaderType) {\n    { static int csarmN_cshd = 0; if ((++csarmN_cshd <= 500 || (csarmN_cshd % 500) == 0)) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "cshd#%d type=0x%x", csarmN_cshd, (int)shaderType); } /* csARM r322 create-shader counter */@' src/gl/shader.c
+grep -q 'csarmN_cshd' src/gl/shader.c || { echo "::error::shader.c create counter failed"; exit 1; }
+sed -i 's@void APIENTRY_GL4ES gl4es_glCompileShader(GLuint shader) {@void APIENTRY_GL4ES gl4es_glCompileShader(GLuint shader) {\n    { static int csarmN_cmpl = 0; if ((++csarmN_cmpl <= 500 || (csarmN_cmpl % 500) == 0)) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "cmpl#%d sh=%u", csarmN_cmpl, shader); } /* csARM r322 compile counter */@' src/gl/shader.c
+grep -q 'csarmN_cmpl' src/gl/shader.c || { echo "::error::shader.c compile counter failed"; exit 1; }
+sed -i 's@void APIENTRY_GL4ES gl4es_glAttachShader(GLuint program, GLuint shader) {@void APIENTRY_GL4ES gl4es_glAttachShader(GLuint program, GLuint shader) {\n    { static int csarmN_att = 0; if ((++csarmN_att <= 500 || (csarmN_att % 500) == 0)) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "att#%d prog=%u sh=%u", csarmN_att, program, shader); } /* csARM r322 attach counter */@' src/gl/program.c
+grep -q 'csarmN_att' src/gl/program.c || { echo "::error::program.c attach counter failed"; exit 1; }
+sed -i 's@void APIENTRY_GL4ES gl4es_glGetProgramiv(GLuint program, GLenum pname, GLint \*params) {@void APIENTRY_GL4ES gl4es_glGetProgramiv(GLuint program, GLenum pname, GLint \*params) {\n    { static int csarmN_gpvi = 0; if ((++csarmN_gpvi <= 100 || (csarmN_gpvi % 100) == 0)) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "gpvi#%d prog=%u pname=0x%x", csarmN_gpvi, program, (int)pname); } /* csARM r322 getprogramiv counter */@' src/gl/program.c
+grep -q 'csarmN_gpvi' src/gl/program.c || { echo "::error::program.c getprogramiv counter failed"; exit 1; }
 # csARM round 100a: the EGL wrapper ships with SONAME "libEGL.so" (file
 # libEGL.so, copied to libEGLgl4es.so).  CMake derives SONAME from the
 # output file name, so SUFFIX ".so" (was ".so.1") bakes soname=libEGL.so:
