@@ -1536,6 +1536,18 @@ jobs:
           # 28-byte ShaderHeader_t / static-combo records hypothesis)
           "$ADB" -s emulator-5554 shell "run-as com.csarm.port cat files/cstrike/shaders/fxc/sky_vs20.vcs" > sky_vs20.vcs 2>/dev/null || true
           wc -c sky_vs20.vcs || true
+          # csARM round 327: pull the WORLD shaders whose VCS->GLSL
+          # translation came out EMPTY (CVS/CPS trans len=0 x43 in #326),
+          # plus the fxc listing, and hexdump the record headers - offline
+          # verdict whether the VCS holds DX9 bytecode or ready GLSL.
+          "$ADB" -s emulator-5554 shell "run-as com.csarm.port cat files/cstrike/shaders/fxc/vertexlit_and_unlit_generic_vs30.vcs" > world_vs30.vcs || true
+          "$ADB" -s emulator-5554 shell "run-as com.csarm.port cat files/cstrike/shaders/fxc/vertexlit_and_unlit_generic_ps30.vcs" > world_ps30.vcs || true
+          "$ADB" -s emulator-5554 shell "run-as com.csarm.port ls files/cstrike/shaders/fxc/" > fxc_list.txt || true
+          wc -c world_vs30.vcs world_ps30.vcs || true
+          echo "=== world_vs30 head (od) ==="
+          head -c 288 world_vs30.vcs | od -A d -t x1z | head -18 || true
+          echo "=== world_ps30 head (od) ==="
+          head -c 288 world_ps30.vcs | od -A d -t x1z | head -18 || true
           echo "=== csARM boot chain ==="
           grep -E "CSARM_" logcat_boot.txt | head -80 || true
           echo "=== engine spew sample ==="
@@ -1999,6 +2011,9 @@ jobs:
             logcat_stream.txt
             logcat_early.txt
             sky_vs20.vcs
+            world_vs30.vcs
+            world_ps30.vcs
+            fxc_list.txt
             crash.txt
             crash_sw.txt
             crash_map.txt
