@@ -230,6 +230,25 @@ sed -i '1i #include <android/log.h> /* csARM r323 */' src/gl/getter.c
 grep -q 'android/log.h> /\* csARM r323 \*/' src/gl/getter.c || { echo "::error::getter.c log include failed"; exit 1; }
 sed -i 's@const GLubyte\* APIENTRY_GL4ES gl4es_glGetString(GLenum name) {@const GLubyte\* APIENTRY_GL4ES gl4es_glGetString(GLenum name) {\n    { static int csarmN_gstr = 0; if ((++csarmN_gstr <= 12) \&\& name != 0x1F00) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "getstr#%d name=0x%x", csarmN_gstr, (int)name); } /* csARM r323 */@' src/gl/getter.c
 grep -q 'csarmN_gstr' src/gl/getter.c || { echo "::error::getter.c getstring counter failed"; exit 1; }
+# csARM round 324: find out WHAT the engine asks for and what it cannot get.
+# #323 verdict: cspv#=0 - the engine never resolved our exported
+# glCreateShaderProgramv through ANY channel, so it likely never asks for it
+# at all (UseProgram(0) 583k calls continue).  The real gap list must come
+# from gl4es_GetProcAddress itself: it returns NULL for unknown names and
+# its LOGD notice never reaches logcat.  Add: eproc# - log the first 60
+# names asked through eglGetProcAddress; gpnf# - log the first 100 names
+# that gl4es_GetProcAddress CANNOT resolve (the exact missing-function
+# list); and register glCreateShaderProgramv / glProgramParameteri in the
+# lookup table so any channel finds them.
+sed -i '1i #include <android/log.h> /* csARM r324 */\n#include <string.h>' src/gl/gl_lookup.c
+grep -q 'android/log.h> /\* csARM r324 \*/' src/gl/gl_lookup.c || { echo "::error::gl_lookup.c log include failed"; exit 1; }
+sed -i '1i #include <android/log.h> /* csARM r324 */' src/egl/lookup.c
+grep -q 'android/log.h> /\* csARM r324 \*/' src/egl/lookup.c || { echo "::error::lookup.c log include failed"; exit 1; }
+sed -i 's@    return gl4es_GetProcAddress(name);@    { static int csarmN_eproc = 0; if ((++csarmN_eproc <= 60) \&\& name) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "eproc#%d name=%s", csarmN_eproc, name); } /* csARM r324 */\n    return gl4es_GetProcAddress(name);@' src/egl/lookup.c
+grep -q 'csarmN_eproc' src/egl/lookup.c || { echo "::error::lookup.c eproc counter failed"; exit 1; }
+sed -i 's@    return NULL;@    { static int csarmN_gpnf = 0; if ((++csarmN_gpnf <= 100) \&\& name) __android_log_print(ANDROID_LOG_INFO, "CSARM_GL4P", "gpnf#%d name=%s", csarmN_gpnf, name); } /* csARM r324 */\n    extern GLuint glCreateShaderProgramv(GLenum type, GLsizei count, const GLchar **strings);\n    extern void glProgramParameteri(GLuint program, GLenum pname, GLint value);\n    if (name \&\& (strcmp(name, "glCreateShaderProgramv") == 0)) return (void *)glCreateShaderProgramv; /* csARM r324 */\n    if (name \&\& (strcmp(name, "glProgramParameteri") == 0)) return (void *)glProgramParameteri; /* csARM r324 */\n    return NULL;@' src/gl/gl_lookup.c
+grep -q 'csarmN_gpnf' src/gl/gl_lookup.c || { echo "::error::gl_lookup.c gpnf counter failed"; exit 1; }
+grep -q 'glCreateShaderProgramv' src/gl/gl_lookup.c || { echo "::error::gl_lookup.c cspv table failed"; exit 1; }
 # csARM round 100a: the EGL wrapper ships with SONAME "libEGL.so" (file
 # libEGL.so, copied to libEGLgl4es.so).  CMake derives SONAME from the
 # output file name, so SUFFIX ".so" (was ".so.1") bakes soname=libEGL.so:
