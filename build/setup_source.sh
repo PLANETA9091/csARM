@@ -128,7 +128,13 @@ check_tp || { echo "FATAL: thirdparty copy incomplete:$MISSING_TP"; exit 1; }
 
 # --- patches: ONE consolidated diff, deterministic --------------------------
 cd "$SRC"
-if git apply --whitespace=nowarn --reverse --check "$REPO_DIR/patches/all_patches.diff" 2>/dev/null; then
+# csARM r340: the repo diff is stored UTF-8 (GitHub contents API replaces
+# invalid-UTF-8 bytes with U+FFFD, probe-proven), while the 2019 mirror tree
+# has latin-1 (c) bytes (0xA9). Convert the diff to mirror byte encoding in
+# a temp copy for both the reverse-check and the forward apply.
+DIFFC=$(mktemp)
+sed 's/\xc2\xa9/\xa9/g' "$REPO_DIR/patches/all_patches.diff" > "$DIFFC"
+if git apply --whitespace=nowarn --reverse --check "$DIFFC" 2>/dev/null; then
   echo "PATCH APPLY: current patches already applied"
 else
   echo "Applying patches (FRESH=$FRESH)..."
@@ -152,7 +158,7 @@ else
     rm -rf "thirdparty/$d"
     cp -r "$TPCACHE/thirdparty/$d" "thirdparty/$d"
   done
-  git apply --whitespace=nowarn "$REPO_DIR/patches/all_patches.diff" || { echo "PATCH APPLY FAILED"; exit 1; }
+  git apply --whitespace=nowarn "$DIFFC" || { echo "PATCH APPLY FAILED"; exit 1; }
 fi
 
 echo "Copying extra files..."
