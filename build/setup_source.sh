@@ -133,7 +133,7 @@ cd "$SRC"
 # has latin-1 (c) bytes (0xA9). Convert the diff to mirror byte encoding in
 # a temp copy for both the reverse-check and the forward apply.
 DIFFC=$(mktemp)
-python3 -c "import sys; d=open(sys.argv[1],'rb').read(); sys.stdout.buffer.write(d.decode('utf-8').encode('latin-1'))" "$DIFF" > "$DIFFC"
+python3 -c "import sys; d=open(sys.argv[1],'rb').read(); sys.stdout.buffer.write(d.decode('utf-8').encode('latin-1'))" "$REPO_DIR/patches/all_patches.diff" > "$DIFFC"
 if git apply --whitespace=nowarn --reverse --check "$DIFFC" 2>/dev/null; then
   echo "PATCH APPLY: current patches already applied"
 else
