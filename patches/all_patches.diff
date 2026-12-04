@@ -6307,7 +6307,7 @@ diff -ruN a/game/client/cstrike15/gameui/vguisystemmoduleloader.cpp b/game/clien
  //
  // cglmprogram.cpp
  //
-@@ -929,10 +935,16 @@
+@@ -929,10 +935,22 @@
  
  			m_valid = true;
  			m_revision++;
