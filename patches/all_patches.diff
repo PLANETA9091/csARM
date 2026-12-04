@@ -6322,6 +6322,12 @@ diff -ruN a/game/client/cstrike15/gameui/vguisystemmoduleloader.cpp b/game/clien
 +			{ static int csarmW = 0; if (++csarmW <= 8 || (csarmW % 500) == 0) CSARM_TOGL2( "VALLINK#%d FAIL prog=%u", csarmW, (unsigned)m_program ); }
 +#endif
  			GLint laux = 0;
++			{
++				GLint ll = 0; gGL->glGetObjectParameterivARB( m_program, GL_OBJECT_INFO_LOG_LENGTH_ARB, &ll );
++				char lbuf[2048]; lbuf[0] = 0;
++				if (ll > 0) gGL->glGetInfoLogARB( m_program, ll, &laux, lbuf );
++				CSARM_TOGL2( "VALLINKLOG prog=%u len=%d log=[%s]", (unsigned)m_program, (int)ll, (ll > 0) ? lbuf : "(empty)" );
++			}
  
  			// do some digging
 @@ -1450,6 +1462,9 @@
