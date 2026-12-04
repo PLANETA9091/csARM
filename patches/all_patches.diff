@@ -6286,41 +6286,63 @@ diff -ruN a/game/client/cstrike15/gameui/vguisystemmoduleloader.cpp b/game/clien
 
 --- a/togl/glmgr_flush.inl
 +++ b/togl/glmgr_flush.inl
-@@ -186,6 +186,9 @@
+@@ -1,4 +1,10 @@
+ // BE VERY VERY CAREFUL what you do in these function. They are extremely hot, and calling the wrong GL API's in here will crush perf. (especially on NVidia threaded drivers).
++#ifdef __ANDROID__
++#include <android/log.h>
++#define CSARM_TOGL2(...) __android_log_print( ANDROID_LOG_INFO, "CSARM_TOGL", __VA_ARGS__ )
++#else
++#define CSARM_TOGL2(...) ((void)0)
++#endif
+ 
+ FORCEINLINE uint32 bitmix32(uint32 a)
+ {
+@@ -186,6 +192,9 @@
  #if GL_BATCH_TELEMETRY_ZONES
  			tmZone( TELEMETRY_LEVEL2, TMZF_NONE, "NewProgram" );
  #endif
 +#ifdef __ANDROID__
-+			{ static int csarmP = 0; if (++csarmP <= 8 || (csarmP % 500) == 0) { extern "C" { int __android_log_print(int, const char*, const char*, ...); } __android_log_print( 4, "CSARM_TOGL", "PAIRSEL#%d vp=%p fp=%p new=%p valid=%d bound=%p", csarmP, (void*)m_drawingProgram[ kGLMVertexProgram ], (void*)m_drawingProgram[ kGLMFragmentProgram ], (void*)pNewPair, pNewPair ? (int)pNewPair->m_valid : -1, (void*)m_pBoundPair ); } }
++			{ static int csarmP = 0; if (++csarmP <= 8 || (csarmP % 500) == 0) CSARM_TOGL2( "PAIRSEL#%d vp=%p fp=%p new=%p valid=%d bound=%p", csarmP, (void*)m_drawingProgram[ kGLMVertexProgram ], (void*)m_drawingProgram[ kGLMFragmentProgram ], (void*)pNewPair, pNewPair ? (int)pNewPair->m_valid : -1, (void*)m_pBoundPair ); }
 +#endif
  
  			if ( !pNewPair->m_valid )
  			{
 --- a/togl/cglmprogram.cpp
 +++ b/togl/cglmprogram.cpp
-@@ -929,10 +929,16 @@
+@@ -1,4 +1,10 @@
+ //============ Copyright (c) Valve Corporation, All rights reserved. ============
++#ifdef __ANDROID__
++#include <android/log.h>
++#define CSARM_TOGL2(...) __android_log_print( ANDROID_LOG_INFO, "CSARM_TOGL", __VA_ARGS__ )
++#else
++#define CSARM_TOGL2(...) ((void)0)
++#endif
+ //
+ // cglmprogram.cpp
+ //
+@@ -929,10 +935,16 @@
  
  			m_valid = true;
  			m_revision++;
 +#ifdef __ANDROID__
-+			{ static int csarmV = 0; if (++csarmV <= 8 || (csarmV % 500) == 0) { extern "C" { int __android_log_print(int, const char*, const char*, ...); } __android_log_print( 4, "CSARM_TOGL", "VALLINK#%d OK prog=%u", csarmV, (unsigned)m_program ); } }
++			{ static int csarmV = 0; if (++csarmV <= 8 || (csarmV % 500) == 0) CSARM_TOGL2( "VALLINK#%d OK prog=%u", csarmV, (unsigned)m_program ); }
 +#endif
  		}
  		else
  		{
  			GLint length = 0;
 +#ifdef __ANDROID__
-+			{ static int csarmW = 0; if (++csarmW <= 8 || (csarmW % 500) == 0) { extern "C" { int __android_log_print(int, const char*, const char*, ...); } __android_log_print( 4, "CSARM_TOGL", "VALLINK#%d FAIL prog=%u", csarmW, (unsigned)m_program ); } }
++			{ static int csarmW = 0; if (++csarmW <= 8 || (csarmW % 500) == 0) CSARM_TOGL2( "VALLINK#%d FAIL prog=%u", csarmW, (unsigned)m_program ); }
 +#endif
  			GLint laux = 0;
  
  			// do some digging
-@@ -1450,6 +1456,9 @@
+@@ -1450,6 +1462,9 @@
  	newentry->m_pair = new CGLMShaderPair( m_ctx );
  	Assert( newentry->m_pair );
  	newentry->m_pair->SetProgramPair( vp, fp );
 +#ifdef __ANDROID__
-+	{ static int csarmQ = 0; if (++csarmQ <= 8 || (csarmQ % 500) == 0) { extern "C" { int __android_log_print(int, const char*, const char*, ...); } __android_log_print( 4, "CSARM_TOGL", "PAIRNEW#%d vp=%p fp=%p", csarmQ, (void*)vp, (void*)fp ); } }
++	{ static int csarmQ = 0; if (++csarmQ <= 8 || (csarmQ % 500) == 0) CSARM_TOGL2( "PAIRNEW#%d vp=%p fp=%p", csarmQ, (void*)vp, (void*)fp ); }
 +#endif
  
  	if (loglevel >= 2)  // say a little bit more
