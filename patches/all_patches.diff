@@ -6284,3 +6284,46 @@ diff -ruN a/game/client/cstrike15/gameui/vguisystemmoduleloader.cpp b/game/clien
  			continue;
  		}
 
+diff --git a/togl/glmgr_flush.inl b/togl/glmgr_flush.inl
+--- a/togl/glmgr_flush.inl
++++ b/togl/glmgr_flush.inl
+@@ -184,8 +184,15 @@
+ 		if ( pNewPair != m_pBoundPair )
+ 		{
+ #if GL_BATCH_TELEMETRY_ZONES
+ 			tmZone( TELEMETRY_LEVEL2, TMZF_NONE, "NewProgram" );
+ #endif
++#ifdef __ANDROID__
++			{ static int csarmP = 0; if (++csarmP <= 8 || (csarmP % 500) == 0) { extern "C" { int __android_log_print(int, const char*, const char*, ...); } __android_log_print( 4, "CSARM_TOGL", "PAIRSEL#%d vp=%p fp=%p new=%p valid=%d bound=%p", csarmP, (void*)m_drawingProgram[ kGLMVertexProgram ], (void*)m_drawingProgram[ kGLMFragmentProgram ], (void*)pNewPair, pNewPair ? (int)pNewPair->m_valid : -1, (void*)m_pBoundPair ); } }
++#endif
+ 
+ 			if ( !pNewPair->m_valid )
+diff --git a/togl/cglmprogram.cpp b/togl/cglmprogram.cpp
+--- a/togl/cglmprogram.cpp
++++ b/togl/cglmprogram.cpp
+@@ -926,10 +926,17 @@
+ 		if (result == GL_TRUE)
+ 		{
+ 			// success
+ 
+ 			m_valid = true;
+ 			m_revision++;
++#ifdef __ANDROID__
++			{ static int csarmV = 0; if (++csarmV <= 8 || (csarmV % 500) == 0) { extern "C" { int __android_log_print(int, const char*, const char*, ...); } __android_log_print( 4, "CSARM_TOGL", "VALLINK#%d OK prog=%u", csarmV, (unsigned)m_program ); } }
++#endif
+ 		}
+ 		else
+ 		{
++#ifdef __ANDROID__
++			{ static int csarmW = 0; if (++csarmW <= 8 || (csarmW % 500) == 0) { extern "C" { int __android_log_print(int, const char*, const char*, ...); } __android_log_print( 4, "CSARM_TOGL", "VALLINK#%d FAIL prog=%u", csarmW, (unsigned)m_program ); } }
++#endif
+ 			GLint length = 0;
+diff --git a/togl/cglmprogram.cpp b/togl/cglmprogram.cpp
+--- a/togl/cglmprogram.cpp
++++ b/togl/cglmprogram.cpp
+@@ -1451,2 +1451,6 @@
+ 	Assert( newentry->m_pair );
+ 	newentry->m_pair->SetProgramPair( vp, fp );
++#ifdef __ANDROID__
++	{ static int csarmQ = 0; if (++csarmQ <= 8 || (csarmQ % 500) == 0) { extern "C" { int __android_log_print(int, const char*, const char*, ...); } __android_log_print( 4, "CSARM_TOGL", "PAIRNEW#%d vp=%p fp=%p", csarmQ, (void*)vp, (void*)fp ); } }
++#endif
