@@ -6393,3 +6393,41 @@ diff --git a/engine/staticpropmgr.cpp b/engine/staticpropmgr.cpp
  		{
  			physcollision->CollideGetAABB( &mins, &maxs, pCollide->solids[0], m_Origin, m_Angles );
  		}
+@@ -1266,26 +1266,17 @@
+ 	// If it's using vphysics, get a good AABB
+ 	if ( m_nSolidType == SOLID_VPHYSICS )
+ 	{
+-		vcollide_t *pCollide = CM_VCollideForModel( -1, m_pModel, m_flScale );
+-		// csARM run 349: de_mirage crash verdict - SIGSEGV (fault addr 0x0) in
+-		// InsertPropIntoKDTree ~9s after Host_NewGame: GetVCollide returned a
+-		// vcollide_t with solidCount > 0 but solids == NULL (no .phy in staged
+-		// content); the old check dereferenced solids[0] blindly. Guard the
+-		// array pointer too - prop drops to SOLID_NONE (visible, non-solid).
+-		if ( pCollide && pCollide->solidCount && pCollide->solids && pCollide->solids[0] )
+-		{
+-			physcollision->CollideGetAABB( &mins, &maxs, pCollide->solids[0], m_Origin, m_Angles );
+-		}
+-		else
+-		{
+-#if DEVELOPMENT_ONLY
+-			char szModel[MAX_PATH];
+-			Q_strncpy( szModel, m_pModel ? modelloader->GetName( m_pModel ) : "unknown model", sizeof( szModel ) );
+-			DevWarning( 1, "SOLID_VPHYSICS static prop with no vphysics model! (%s)\n", szModel );
+-#endif
+-			m_nSolidType = SOLID_NONE;
+-			return;
+-		}
++		// csARM run 350 verdict: the solids==NULL guard held, but the crash
++		// moved to solids[0] with a NON-CANONICAL pointer (fault addr 0x0,
++		// SI_KERNEL; rax held ASCII 'wall...' bytes). Disassembly of the real
++		// CMDLCache vtable proves the engine calls the CORRECT slot (17 =
++		// GetVCollide(handle, flScale); hidden impls 0x590e0/0x59100), so
++		// datacache hands back a vcollide_t whose fields hold freed-memory
++		// garbage for mirage props. Do not trust vcollide data here: drop
++		// VPHYSICS props to SOLID_NONE - visible via their studio model,
++		// no collision (the ar_dizzy state that boots and renders clean).
++		m_nSolidType = SOLID_NONE;
++		return;
+ 	}
+ 
+ 	// add the entity to the KD tree so we will collide against it
