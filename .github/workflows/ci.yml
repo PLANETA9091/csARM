@@ -23,6 +23,10 @@ on:
         description: 'Game content: auto (download draft-release depot) | none (skeleton boot, fast iteration)'
         required: false
         default: 'auto'
+      map:
+        description: 'Force Map-load probe map (e.g. de_mirage); empty = auto-pick'
+        required: false
+        default: ''
 
 env:
   MIRROR: https://github.com/RileyKun/cstrike15_src-2019.git
@@ -1677,7 +1681,17 @@ jobs:
           [ -n "$MAPS" ] || MAPS=$("$ADB" shell run-as $APP sh -c 'ls -s files/cstrike/maps/*.bsp' 2>/dev/null | tr -d '\r')
           echo "bsp count on device: $(echo "$MAPS" | grep -c bsp)"
           MAP=""
-          for want in ar_dizzy ar_baggage de_lake de_dust2; do
+          # run 349: optional forced map via workflow_dispatch input `map`
+          MAP_INPUT="${{ inputs.map }}"
+          if [ -n "$MAP_INPUT" ]; then
+            if echo "$MAPS" | grep -q "/${MAP_INPUT}\.bsp"; then
+              MAP=$MAP_INPUT
+              echo "probe map (forced by input): $MAP"
+            else
+              echo "::warning::requested map '$MAP_INPUT' not in staged content - falling back to auto-pick"
+            fi
+          fi
+          [ -n "$MAP" ] || for want in ar_dizzy ar_baggage de_lake de_dust2; do
             echo "$MAPS" | grep -q "/${want}\.bsp" && { MAP=$want; break; }
           done
           [ -n "$MAP" ] || MAP=$(echo "$MAPS" | awk '/bsp$/{print $2}' | sed 's|.*/||;s|\.bsp$||' | sort | head -1)
