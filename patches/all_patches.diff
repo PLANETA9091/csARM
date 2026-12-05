@@ -6376,34 +6376,14 @@ diff --git a/togl/dx9asmtogl2.cpp b/togl/dx9asmtogl2.cpp
  		}
  		else if ( bIsShadowSampler )
  		{
-diff --git a/engine/staticpropmgr.cpp b/engine/staticpropmgr.cpp
 --- a/engine/staticpropmgr.cpp
 +++ b/engine/staticpropmgr.cpp
-@@ -1267,7 +1267,12 @@
- 	if ( m_nSolidType == SOLID_VPHYSICS )
- 	{
- 		vcollide_t *pCollide = CM_VCollideForModel( -1, m_pModel, m_flScale );
-+		// csARM run 349: de_mirage crash verdict - SIGSEGV (fault addr 0x0) in
-+		// InsertPropIntoKDTree ~9s after Host_NewGame: GetVCollide returned a
-+		// vcollide_t with solidCount > 0 but solids == NULL (no .phy in staged
-+		// content); the old check dereferenced solids[0] blindly. Guard the
-+		// array pointer too - prop drops to SOLID_NONE (visible, non-solid).
-+		if ( pCollide && pCollide->solidCount && pCollide->solids && pCollide->solids[0] )
--		if ( pCollide && pCollide->solidCount && pCollide->solids[0] )
- 		{
- 			physcollision->CollideGetAABB( &mins, &maxs, pCollide->solids[0], m_Origin, m_Angles );
- 		}
-@@ -1266,26 +1266,17 @@
+@@ -1266,21 +1266,17 @@
  	// If it's using vphysics, get a good AABB
  	if ( m_nSolidType == SOLID_VPHYSICS )
  	{
 -		vcollide_t *pCollide = CM_VCollideForModel( -1, m_pModel, m_flScale );
--		// csARM run 349: de_mirage crash verdict - SIGSEGV (fault addr 0x0) in
--		// InsertPropIntoKDTree ~9s after Host_NewGame: GetVCollide returned a
--		// vcollide_t with solidCount > 0 but solids == NULL (no .phy in staged
--		// content); the old check dereferenced solids[0] blindly. Guard the
--		// array pointer too - prop drops to SOLID_NONE (visible, non-solid).
--		if ( pCollide && pCollide->solidCount && pCollide->solids && pCollide->solids[0] )
+-		if ( pCollide && pCollide->solidCount && pCollide->solids[0] )
 -		{
 -			physcollision->CollideGetAABB( &mins, &maxs, pCollide->solids[0], m_Origin, m_Angles );
 -		}
