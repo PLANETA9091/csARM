@@ -4520,6 +4520,18 @@ diff --git a/togl/cglmprogram.cpp b/togl/cglmprogram.cpp
 index 03927e3..36d7c0b 100644
 --- a/togl/cglmprogram.cpp
 +++ b/togl/cglmprogram.cpp
+@@ -731,10 +731,11 @@
+ 			int compiled = 0, length = 0, laux = 0;
+ 
+ 			gGL->glGetObjectParameterivARB( (GLhandleARB)glslDesc->m_object.glsl, GL_OBJECT_COMPILE_STATUS_ARB, &compiled);
+ 			gGL->glGetObjectParameterivARB( (GLhandleARB)glslDesc->m_object.glsl, GL_OBJECT_INFO_LOG_LENGTH_ARB, &length);
+             if ( length > 0 )
+             {
+                 logString = (GLcharARB *)malloc(length * sizeof(GLcharARB));
+                 gGL->glGetInfoLogARB((GLhandleARB)glslDesc->m_object.glsl, length, &laux, logString);	
+ 			}
++			CSARM_TOGL2( "CSARMPROG id=%u compiled=%d loglen=%d log=[%.400s]", (unsigned)glslDesc->m_object.glsl, compiled, (int)length, (length > 0 && logString) ? (const char*)logString : "(empty)" );
+ 			// we may not be able to check "native limits" stuff until link time. meh
 @@ -327,6 +327,18 @@ void	CGLMProgram::CompileActiveSources	( void )
  	{
  		if (m_descs[i].m_textPresent)
