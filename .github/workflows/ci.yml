@@ -531,7 +531,12 @@ jobs:
           # -ss7: round 111 adds the content samplers (frame src/dst byte
           # probes) - the ss6 bundle predates them and the marker guard
           # cannot see the difference (the round 108 lesson, again).
-          key: swiftshader-libs-${{ matrix.abi }}-02a91c9c-ss8
+          # -ss9: run 344 verdict: gl4es Link-failled path (program.c:794) never
+          # reads the GLES2 info log; SwiftShader holds the real link reason in
+          # Program::appendToInfoLog (Too many varyings / sampler conflicts) -
+          # print it to logcat and rebuild (the ss7 lesson: cached libs predating
+          # a patch ship stale code).
+          key: swiftshader-libs-${{ matrix.abi }}-02a91c9c-ss9
 
       - name: Clone SwiftShader at known-good Android-capable revision
         run: |
@@ -593,6 +598,8 @@ jobs:
           sed -i 's|#include <cutils/native_handle.h>||' src/Main/FrameBufferAndroid.hpp
           sed -i 's|buffer_handle_t bufferImportedHandle;|int bufferImportedHandle;|' src/Main/FrameBufferAndroid.hpp
           sed -i 's|#include <cutils/log.h>|#include <log/log.h>|' src/Common/DebugAndroid.hpp src/OpenGL/common/debug.cpp
+          # run 346: print SwiftShader link-failure reasons (appendToInfoLog) to logcat
+          sed -i 's|\t\tva_end(vararg);|\t\tva_end(vararg);\n\t\t__android_log_print(ANDROID_LOG_INFO, "SSLINK", "SSLINKLOG %s", info);|' src/OpenGL/libGLESv2/Program.cpp
           grep -n "set(BUILD_MARL" CMakeLists.txt || true
           # csARM round 77: the bundled SwiftShader JIT dies on its FIRST
           # routine: SEGV_ACCERR with rip == fault-addr inside
