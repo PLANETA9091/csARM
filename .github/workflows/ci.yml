@@ -600,6 +600,11 @@ jobs:
           sed -i 's|#include <cutils/log.h>|#include <log/log.h>|' src/Common/DebugAndroid.hpp src/OpenGL/common/debug.cpp
           # run 346: print SwiftShader link-failure reasons (appendToInfoLog) to logcat
           sed -i 's|\t\tva_end(vararg);|\t\tva_end(vararg);\n\t\t__android_log_print(ANDROID_LOG_INFO, "SSLINK", "SSLINKLOG %s", info);|' src/OpenGL/libGLESv2/Program.cpp
+          # NDK builds do not include DebugAndroid.hpp (ANDROID_NDK_BUILD gates it
+          # out), so __android_log_print was undeclared in libGLESv2_deprecated
+          # (run x86_64 swiftshader FAILED at Program.cpp:2594) - add the include
+          sed -i 's|#include "common/debug.h"|#include "common/debug.h"\n#include <android/log.h>|' src/OpenGL/libGLESv2/Program.cpp
+          grep -c '__android_log_print' src/OpenGL/libGLESv2/Program.cpp
           grep -n "set(BUILD_MARL" CMakeLists.txt || true
           # csARM round 77: the bundled SwiftShader JIT dies on its FIRST
           # routine: SEGV_ACCERR with rip == fault-addr inside
