@@ -6352,3 +6352,27 @@ diff -ruN a/game/client/cstrike15/gameui/vguisystemmoduleloader.cpp b/game/clien
  
  	if (loglevel >= 2)  // say a little bit more
  	{
+diff --git a/togl/dx9asmtogl2.cpp b/togl/dx9asmtogl2.cpp
+--- a/togl/dx9asmtogl2.cpp
++++ b/togl/dx9asmtogl2.cpp
+@@ -2482,7 +2482,19 @@
+ 			V_snprintf( szExtra, sizeof( szExtra ), ".%c", GetSwizzleComponent( pSrc0Reg, 3 ) );
+ 			V_strncat( szLOD, szExtra, sizeof( szLOD ) );
+ 
+-			PrintToBufWithIndents( *m_pBufALUCode, "%s = %s( %s, %s, %s );\n", pDestReg, bIsShadowSampler ? "shadow2DLod" : "texture2DLod", pSrc1Reg, sCoordVar.String(), szLOD );
++			if ( bIsShadowSampler )
++			{
++				// csARM run 348: ES-GLSL has no shadow2DLod; run 347 verdict shows
++				// every world shader failing with "no matching overloaded function"
++				// for it. Sample raw depth via texture2DLod with a 2-component
++				// coord - the shader body does the depth compare itself.
++				CUtlString sCoord2D = EnsureNumSwizzleComponents( pSrc0Reg, 2 );
++				PrintToBufWithIndents( *m_pBufALUCode, "%s = texture2DLod( %s, %s, %s );\n", pDestReg, pSrc1Reg, sCoord2D.String(), szLOD );
++			}
++			else
++			{
++				PrintToBufWithIndents( *m_pBufALUCode, "%s = texture2DLod( %s, %s, %s );\n", pDestReg, pSrc1Reg, sCoordVar.String(), szLOD );
++			}
+ 		}
+ 		else if ( bIsShadowSampler )
+ 		{
