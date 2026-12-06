@@ -84,7 +84,7 @@ public class MenuActivity extends Activity {
     /** Plain launcher buttons if the WebView menu cannot load. */
     void showFallback() {
         runOnUiThread(new Runnable() { public void run() {
-            TextView t = new TextView(this);
+            TextView t = new TextView(MenuActivity.this);
             t.setText("csARM\n\nCS:GO legacy 1.38.8.1 — Android port\nPanorama UI failed to load; use the launcher:");
             t.setTextColor(Color.WHITE);
             t.setTextSize(15f);
@@ -93,7 +93,7 @@ public class MenuActivity extends Activity {
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.gravity = Gravity.CENTER;
             root.addView(t, lp);
-            Button b = new Button(this);
+            Button b = new Button(MenuActivity.this);
             b.setText("PLAY de_mirage (bots)");
             b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
                 startMatch("de_mirage", 6, 2.5f, 1.8f);
