@@ -1189,6 +1189,48 @@ jobs:
           path: android/out/*.apk
           retention-days: 7
 
+      - name: Build phone APK (real Panorama menu + ~2GB content, arm64)
+        if: env.SRC != ''
+        run: |
+          mkdir -p android/assets/cstrike/maps android/out
+          # 1) pick pak01 chunks that fit ~2GB (de_mirage-complete)
+          python3 scripts/vpk_phone_set.py "$SRC/cstrike/pak01_dir.vpk" 1.9 /tmp/pak01_phone_list.txt | tee /tmp/vpk_set.log
+          # 2) stage chosen chunks into the APK assets (stored, not deflated)
+          while read -r V; do
+            cp "$SRC/cstrike/$V" "android/assets/cstrike/$V" || echo "::warning::missing $V"
+          done < /tmp/pak01_phone_list.txt
+          # playable map list: bsp + nav (bot navigation)
+          for M in de_mirage de_dust2 de_inferno de_train de_nuke de_overpass de_vertigo cs_office; do
+            for F in "$SRC/cstrike/maps/$M.bsp" "$SRC/cstrike/maps/$M.nav"; do
+              [ -f "$F" ] && cp "$F" "android/assets/cstrike/maps/$(basename $F)" || true
+            done
+          done
+          # compiled shader VCS (the engine reads them loose next to the dir)
+          [ -d "$SRC/cstrike/shaders" ] && cp -r "$SRC/cstrike/shaders" android/assets/cstrike/shaders || true
+          # 3) the REAL Panorama menu: original CSS + icons from the depot
+          rm -rf /tmp/pano_src && mkdir -p /tmp/pano_src
+          curl -sfL --retry 3 -o /tmp/pano.tgz "https://github.com/TrevenT/CSGOPanorama/archive/refs/heads/master.tar.gz" \
+            || curl -sfL --retry 3 -o /tmp/pano.tgz "https://github.com/TrevenT/CSGOPanorama/archive/refs/heads/main.tar.gz" \
+            || echo "::warning::panorama sources unavailable"
+          [ -f /tmp/pano.tgz ] && tar xzf /tmp/pano.tgz -C /tmp/pano_src --strip-components=1
+          PANO_IMGS="$SRC/cstrike/panorama/images"
+          [ -d "$PANO_IMGS" ] || PANO_IMGS=""
+          python3 scripts/pano_menu_build.py /tmp/pano_src "$PANO_IMGS" android/assets/panorama_menu
+          ls android/assets/panorama_menu | head -6
+          # 4) arm64-only phone build (content rides in assets/)
+          CSARM_OUT=$PWD/android/b-phone bash android/build_apk.sh arm64-v8a
+          mv android/b-phone/csARM.apk android/out/csARM-phone.apk
+          echo "phone APK size:"; du -h android/out/csARM-phone.apk
+          unzip -l android/out/csARM-phone.apk | tail -4
+
+      - name: Upload phone APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: csARM-phone-apk
+          path: android/out/csARM-phone.apk
+          retention-days: 14
+
       - name: Enable KVM (GitHub ubuntu runners have nested virt)
         run: |
           ls -l /dev/kvm || echo "::warning::/dev/kvm missing"
