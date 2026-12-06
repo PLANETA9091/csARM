@@ -26,14 +26,20 @@
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
         <!-- debuggable: CI stages game content into filesDir via `adb run-as`
              (draft release game-content -> /data/local/tmp -> files/cstrike) -->
-        <!-- full engine launcher (SDL2 glue -> libmain -> LauncherMain) -->
-        <activity android:name=".CSARMActivity"
+        <!-- csARM round 357: the REAL Panorama main menu (original CS:GO
+             stylesheet/icons through scripts/pano_menu_build.py) -->
+        <activity android:name=".MenuActivity"
                   android:exported="true"
                   android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+        <!-- full engine launcher (SDL2 glue -> libmain -> LauncherMain) -->
+        <activity android:name=".CSARMActivity"
+                  android:exported="true"
+                  android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode">
         </activity>
         <!-- library-load + GLES visual test (CI) -->
         <activity android:name=".MainActivity" android:exported="true">
