@@ -6485,3 +6485,14 @@ diff --git a/togl/dx9asmtogl2.cpp b/togl/dx9asmtogl2.cpp
  
  	HSCRIPT hFuncConnect = g_pScriptVM->LookupFunction("ConnectOutputs");
  	if ( hFuncConnect )
+--- a/game/server/logicentities.cpp
++++ b/game/server/logicentities.cpp
+@@ -87,7 +87,7 @@
+ 			}
+ 		}
+ 
+-		if ( iLastMember >= 0 )
++		if ( iLastMember >= 0 && g_pScriptVM != NULL )
+ 		{
+ 			HSCRIPT hAddScript = g_pScriptVM->CompileScript( szAddCode );
+ 			if ( hAddScript )
