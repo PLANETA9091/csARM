@@ -83,7 +83,7 @@ public class MenuActivity extends Activity {
 
     /** Plain launcher buttons if the WebView menu cannot load. */
     void showFallback() {
-        runOnUiThread(() -> {
+        runOnUiThread(new Runnable() { public void run() {
             TextView t = new TextView(this);
             t.setText("csARM\n\nCS:GO legacy 1.38.8.1 — Android port\nPanorama UI failed to load; use the launcher:");
             t.setTextColor(Color.WHITE);
@@ -95,13 +95,15 @@ public class MenuActivity extends Activity {
             root.addView(t, lp);
             Button b = new Button(this);
             b.setText("PLAY de_mirage (bots)");
-            b.setOnClickListener(v -> startMatch("de_mirage", 6, 2.5f, 1.8f));
+            b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                startMatch("de_mirage", 6, 2.5f, 1.8f);
+            }});
             FrameLayout.LayoutParams lp2 = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp2.gravity = Gravity.CENTER;
             lp2.topMargin = 200;
             root.addView(b, lp2);
-        });
+        }});
     }
 
     /** JS bridge: window.Android.* */
@@ -128,8 +130,10 @@ public class MenuActivity extends Activity {
                          .putInt("fps", fps)
                          .putFloat("sens", sens).putFloat("look", look).apply();
             } catch (Exception ignored) {}
-            runOnUiThread(() -> Toast.makeText(MenuActivity.this,
-                    "Saved: " + res + " fps " + fps, Toast.LENGTH_SHORT).show());
+            runOnUiThread(new Runnable() { public void run() {
+                Toast.makeText(MenuActivity.this,
+                    "Saved: " + res + " fps " + fps, Toast.LENGTH_SHORT).show();
+            }});
         }
 
         @android.webkit.JavascriptInterface
@@ -143,7 +147,9 @@ public class MenuActivity extends Activity {
 
         @android.webkit.JavascriptInterface
         public void quitGame() {
-            runOnUiThread(() -> finishAffinity());
+            runOnUiThread(new Runnable() { public void run() {
+                finishAffinity();
+            }});
         }
 
         @android.webkit.JavascriptInterface
