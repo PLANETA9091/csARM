@@ -2,6 +2,7 @@ package com.csarm.port;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.ViewGroup;
 import android.util.Log;
 
 import org.libsdl.app.SDLActivity;
@@ -92,6 +93,14 @@ public class CSARMActivity extends SDLActivity {
         loadPortLibraries(realRender);
         prepareArgsAndContent();
         super.onCreate(savedInstanceState);
+        // round 357: full touch controls layer on top of the SDL surface
+        try {
+            addContentView(new TouchOverlay(this),
+                    new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                               ViewGroup.LayoutParams.MATCH_PARENT));
+        } catch (Throwable t) {
+            Log.w(TAG, "CSARM_TOUCH overlay attach failed: " + t);
+        }
     }
 
     private void loadPortLibraries(boolean realRender) {
@@ -181,11 +190,30 @@ public class CSARMActivity extends SDLActivity {
         }
     }
 
-    /** Recursively copy an assets directory to disk (filesDir/cstrike). */
+    /** Asset entry length through openFd (-1 when compressed/failed). */
+    private long assetLength(String assetPath) {
+        try {
+            android.content.res.AssetFileDescriptor fd = getAssets().openFd(assetPath);
+            long len = fd.getLength();
+            fd.close();
+            return len;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    /** Recursively copy an assets directory to disk (filesDir/cstrike).
+     *  round 357: skip files already staged at the same size — the phone
+     *  APK carries ~2GB of content and recopying it on every start costs
+     *  tens of seconds. */
     private void copyAssetDir(String assetPath, File target) throws IOException {
         String[] list = getAssets().list(assetPath);
         if (list == null || list.length == 0) {
             // plain file
+            if (target.isFile()) {
+                long len = assetLength(assetPath);
+                if (len >= 0 && target.length() == len) return;
+            }
             File out = target;
             out.getParentFile().mkdirs();
             InputStream is = getAssets().open(assetPath);
