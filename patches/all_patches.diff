@@ -6411,3 +6411,22 @@ diff --git a/togl/dx9asmtogl2.cpp b/togl/dx9asmtogl2.cpp
  	}
  
  	// add the entity to the KD tree so we will collide against it
+--- a/game/server/bmodels.cpp
++++ b/game/server/bmodels.cpp
+@@ -1446,7 +1446,15 @@
+ 	SetModel( STRING( GetModelName() ) );
+ 	AddEffects( EF_NODRAW );
+ 	CreateVPhysics();
+-	VPhysicsGetObject()->EnableCollisions( !m_bDisabled );
++	// csARM run 352 verdict: VPhysicsInitStatic() leaves m_pPhysicsObject
++	// NULL in this port (untrustworthy vcollide data - the systemic issue
++	// behind the staticpropmgr fix); stock code deref'd it blindly ->
++	// SIGSEGV (fault addr 0x0) at Spawn+134 while SpawnAllEntities ran
++	// de_mirage entities. Skip EnableCollisions when there is no object.
++	if ( VPhysicsGetObject() )
++	{
++		VPhysicsGetObject()->EnableCollisions( !m_bDisabled );
++	}
+ }
+ 
+ 
