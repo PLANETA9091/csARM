@@ -114,18 +114,7 @@ public class MenuActivity extends Activity {
 
         @android.webkit.JavascriptInterface
         public void startMatch(final String map, final int bots, final float sens, final float look) {
-            Log.i(TAG, "CSARM_LAUNCH start " + map + " bots=" + bots + " sens=" + sens);
-            SharedPreferences p = getSharedPreferences("csarm", MODE_PRIVATE);
-            p.edit().putFloat("sens", sens).putFloat("look", look).apply();
-            launch("-novid -windowed -w " + p.getInt("w", 1280) + " -h " + p.getInt("h", 720)
-                    + " -nobreakpad -nojoy -shadersondemand -no_scaleform_menu_on_boot"
-                    + " -basedir " + getFilesDir().getAbsolutePath()
-                    + " -game cstrike"
-                    + " +host_thread_mode 2 +mat_queue_mode 2 +cl_threaded_bone_setup 1"
-                    + " +fps_max " + p.getInt("fps", 60)
-                    + " +m_sensitivity " + sens
-                    + " +sv_lan 1 +map " + map
-                    + " +bot_quota " + bots);
+            MenuActivity.this.startMatch(map, bots, sens, look);
         }
 
         @android.webkit.JavascriptInterface
@@ -161,6 +150,21 @@ public class MenuActivity extends Activity {
         public void menuReady() {
             Log.i(TAG, "CSARM_MENU ready");
         }
+    }
+
+    void startMatch(String map, int bots, float sens, float look) {
+        Log.i(TAG, "CSARM_LAUNCH start " + map + " bots=" + bots + " sens=" + sens);
+        SharedPreferences p = getSharedPreferences("csarm", MODE_PRIVATE);
+        p.edit().putFloat("sens", sens).putFloat("look", look).apply();
+        launch("-novid -windowed -w " + p.getInt("w", 1280) + " -h " + p.getInt("h", 720)
+                + " -nobreakpad -nojoy -shadersondemand -no_scaleform_menu_on_boot"
+                + " -basedir " + getFilesDir().getAbsolutePath()
+                + " -game cstrike"
+                + " +host_thread_mode 2 +mat_queue_mode 2 +cl_threaded_bone_setup 1"
+                + " +fps_max " + p.getInt("fps", 60)
+                + " +m_sensitivity " + sens
+                + " +sv_lan 1 +map " + map
+                + " +bot_quota " + bots);
     }
 
     void launch(String args) {
