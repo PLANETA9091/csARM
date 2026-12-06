@@ -95,7 +95,9 @@ public class TouchOverlay extends FrameLayout {
         g.setStroke(2, 0x80e6a33e);
         b.setBackground(g);
         int px = (int) (sizeDp * dp);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px, px, gravity, mx, my, 0, 0);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px, px, gravity);
+        lp.leftMargin = mx;
+        lp.topMargin = my;
         addView(b, lp);
         b.setOnTouchListener(l);
         return b;
@@ -144,8 +146,11 @@ public class TouchOverlay extends FrameLayout {
         base.setStroke(2, 0x66e6a33e);
         joyBase.setBackground(base);
         int r = (int) (JOY_RADIUS_DP * dp * 2);
-        addView(joyBase, new FrameLayout.LayoutParams(r, r,
-                Gravity.BOTTOM | Gravity.LEFT, (int) (28 * dp), 0, 0, (int) (28 * dp)));
+        FrameLayout.LayoutParams jlp = new FrameLayout.LayoutParams(r, r,
+                Gravity.BOTTOM | Gravity.LEFT);
+        jlp.leftMargin = (int) (28 * dp);
+        jlp.bottomMargin = (int) (28 * dp);
+        addView(joyBase, jlp);
         joyKnob = new View(getContext());
         GradientDrawable knob = new GradientDrawable();
         knob.setShape(GradientDrawable.OVAL);
