@@ -6449,3 +6449,39 @@ diff --git a/togl/dx9asmtogl2.cpp b/togl/dx9asmtogl2.cpp
  	ValidateScriptScope();
  
  	// All functions we want to have call chained instead of overwritten
+--- a/game/server/baseentity.cpp
++++ b/game/server/baseentity.cpp
+@@ -8669,6 +8669,16 @@
+ 		return;
+ 	}
+ 	
++	// csARM run 354 verdict: the vscript VM is absent in this port
++	// (g_pScriptVM == NULL); stock code reached the scope lookup without a
++	// check -> SIGSEGV (fault addr 0x0) inside DispatchSpawn (inlined
++	// RunPrecacheScripts, DispatchSpawn+0x71) during de_mirage entity
++	// spawn. Skip script hooks when the VM is absent.
++	if ( g_pScriptVM == NULL )
++	{
++		return;
++	}
++
+ 	HSCRIPT hScriptPrecache = m_ScriptScope.LookupFunction( "DispatchPrecache" );
+ 	if ( hScriptPrecache )
+ 	{
+@@ -8683,6 +8693,16 @@
+ 	{
+ 		return;
+ 	}
++
++	// csARM run 354 verdict: the vscript VM is absent in this port
++	// (g_pScriptVM == NULL); stock code reached the scope lookup without a
++	// check -> SIGSEGV (fault addr 0x0) inside DispatchSpawn (inlined
++	// RunPrecacheScripts, DispatchSpawn+0x71) during de_mirage entity
++	// spawn. Skip script hooks when the VM is absent.
++	if ( g_pScriptVM == NULL )
++	{
++		return;
++	}
+ 
+ 	HSCRIPT hFuncConnect = g_pScriptVM->LookupFunction("ConnectOutputs");
+ 	if ( hFuncConnect )
