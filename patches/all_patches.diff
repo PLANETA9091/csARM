@@ -6430,3 +6430,22 @@ diff --git a/togl/dx9asmtogl2.cpp b/togl/dx9asmtogl2.cpp
  }
  
  
+--- a/game/server/baseentity.cpp
++++ b/game/server/baseentity.cpp
+@@ -8592,6 +8592,16 @@
+ 		return;
+ 	}
+ 
++	// csARM run 353 verdict: de_mirage entities carry vscript keys but the
++	// port runs with g_pScriptVM == NULL; stock code called
++	// g_pScriptVM->GetLanguage() unchecked -> SIGSEGV (fault addr 0x0) in
++	// RunVScripts during DispatchSpawn (SpawnAllEntities). Skip vscripts
++	// entirely when the VM is absent.
++	if ( g_pScriptVM == NULL )
++	{
++		return;
++	}
++
+ 	ValidateScriptScope();
+ 
+ 	// All functions we want to have call chained instead of overwritten
