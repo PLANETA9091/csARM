@@ -36,6 +36,12 @@ if [ ! -f "$SRCDIR/src/SDL.c" ]; then
 fi
 [ -f "$SRCDIR/src/SDL.c" ] || { echo "SDL source extraction failed"; exit 1; }
 
+# csARM round 357 (mobile touch): bridge the internal SDL mouse entry
+# points under public names — TouchOverlay JNI in libmain.so injects
+# relative mouse deltas for the first-person look (src/*.c is in SRCS,
+# so this file joins the build automatically).
+cp "$R/build/sdl2_mobile.c" "$SRCDIR/src/SDL2_mobile.c"
+
 # dynapi off (engine links SDL symbols directly; no full-symbol-table needed)
 sed -i 's/#define SDL_DYNAMIC_API 1/#define SDL_DYNAMIC_API 0/' "$SRCDIR/src/dynapi/SDL_dynapi.h"
 grep -q "#define SDL_DYNAMIC_API 0" "$SRCDIR/src/dynapi/SDL_dynapi.h" || { echo "dynapi patch failed"; exit 1; }
