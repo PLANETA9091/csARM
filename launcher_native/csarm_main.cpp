@@ -733,3 +733,24 @@ extern "C" int SDL_main(int argc, char *argv[])
     LOGI("CSARM_MAIN_EXIT rc=%d run_ms=%lld", rc, nowMs() - tPre);
     return rc;
 }
+
+// ---------------------------------------------------------------------------
+// csARM round 357: mobile touch JNI bridge (TouchOverlay.java -> SDL).
+// The touch layer injects relative mouse motion and button presses through
+// the SDL2Mobile_* entry points compiled into libSDL2.so (sdl2_mobile.c).
+extern "C" void SDL2Mobile_SendMouseDelta(int dx, int dy);
+extern "C" void SDL2Mobile_SendMouseButton(int state, int button);
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_csarm_port_TouchOverlay_nativeMouseDelta(JNIEnv *, jclass,
+                                                  jfloat dx, jfloat dy)
+{
+    SDL2Mobile_SendMouseDelta((int) dx, (int) dy);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_csarm_port_TouchOverlay_nativeMouseButton(JNIEnv *, jclass,
+                                                   jint state, jint button)
+{
+    SDL2Mobile_SendMouseButton((int) state, (int) button);
+}
