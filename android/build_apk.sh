@@ -42,10 +42,20 @@ if [ ! -f "$SDLJDIR/SDLActivity.java" ]; then
   cp -v "$SDLSRC"* "$SDLJDIR/" || { echo "SDLActivity.java extraction failed"; exit 1; }
 fi
 
+# round 357: keep game content STORED in the APK (phone APK carries
+# ~2GB of vpk/bsp; deflate would slow packaging, and the skip-if-exists
+# copy in CSARMActivity reads lengths through AssetFileDescriptor which
+# only works for stored entries).
+NOCOMP=""
+if "$BT/aapt2" link --help 2>&1 | grep -q "no-compress-regex"; then
+  NOCOMP="--no-compress-regex \\.vpk$|\\.bsp$|\\.nav$|\\.vcs$"
+elif "$BT/aapt2" link --help 2>&1 | grep -q "no-compress-extensions"; then
+  NOCOMP="--no-compress-extensions vpk,bsp,nav,vcs"
+fi
 # 1. manifest -> apk skeleton + R.java (assets: game content skeleton)
 "$BT/aapt2" link -o "$OUT/base.apk" \
   --manifest "$A/AndroidManifest.xml" -I "$AJAR" --java "$GEN" \
-  $([ -d "$A/assets" ] && echo "-A $A/assets")
+  $([ -d "$A/assets" ] && echo "-A $A/assets") $NOCOMP
 
 # 2. java -> class (android toolchain way: source/target 1.8 + android.jar bootclasspath)
 find "$A/src" "$GEN" -name "*.java" > /tmp/csarm-javac.list
