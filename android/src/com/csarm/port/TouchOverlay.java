@@ -104,36 +104,40 @@ public class TouchOverlay extends FrameLayout {
     }
 
     private View.OnTouchListener keyTouch(final int keycode) {
-        return (v, ev) -> {
-            switch (ev.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    SDLActivity.onNativeKeyDown(keycode);
-                    v.setAlpha(0.75f);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    SDLActivity.onNativeKeyUp(keycode);
-                    v.setAlpha(1f);
-                    return true;
+        return new View.OnTouchListener() {
+            public boolean onTouch(View v, MotionEvent ev) {
+                switch (ev.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        SDLActivity.onNativeKeyDown(keycode);
+                        v.setAlpha(0.75f);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        SDLActivity.onNativeKeyUp(keycode);
+                        v.setAlpha(1f);
+                        return true;
+                }
+                return false;
             }
-            return false;
         };
     }
 
     private View.OnTouchListener mouseTouch(final int button) {
-        return (v, ev) -> {
-            switch (ev.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    nativeMouseButton(1, button);
-                    v.setAlpha(0.75f);
-                    return true;
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    nativeMouseButton(0, button);
-                    v.setAlpha(1f);
-                    return true;
+        return new View.OnTouchListener() {
+            public boolean onTouch(View v, MotionEvent ev) {
+                switch (ev.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        nativeMouseButton(1, button);
+                        v.setAlpha(0.75f);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        nativeMouseButton(0, button);
+                        v.setAlpha(1f);
+                        return true;
+                }
+                return false;
             }
-            return false;
         };
     }
 
@@ -159,7 +163,12 @@ public class TouchOverlay extends FrameLayout {
         int k = (int) (44 * dp);
         addView(joyKnob, new FrameLayout.LayoutParams(k, k));
         joyKnob.setVisibility(INVISIBLE);
-        joyBase.setOnTouchListener((v, ev) -> { onJoy(ev); return true; });
+        joyBase.setOnTouchListener(new View.OnTouchListener() {
+            public boolean onTouch(View v, MotionEvent ev) {
+                onJoy(ev);
+                return true;
+            }
+        });
 
         // ---- fire (big, right-bottom) ----
         mkBtn("FIRE", 84, Gravity.BOTTOM | Gravity.RIGHT, 0, (int) (18 * dp),
