@@ -6496,3 +6496,33 @@ diff --git a/togl/dx9asmtogl2.cpp b/togl/dx9asmtogl2.cpp
  		{
  			HSCRIPT hAddScript = g_pScriptVM->CompileScript( szAddCode );
  			if ( hAddScript )
+diff -ruN a/engine/sys_getmodes.cpp b/engine/sys_getmodes.cpp
+--- a/engine/sys_getmodes.cpp	2026-08-10 03:28:37.000000000 +0000
++++ b/engine/sys_getmodes.cpp	2026-12-07 19:00:00.000000000 +0000
+@@ -627,7 +627,7 @@
+ 	m_pBackgroundTexture = LoadVTF( buf, startupName );
+ 	if ( !m_pBackgroundTexture )
+ 	{
+-		Error( "Can't find background image '%s'\n", startupName );
++		Warning( "Can't find background image '%s'\n", startupName );
+ 		return false;
+ 	}
+ 
+@@ -638,7 +638,7 @@
+ 	m_pLoadingTexture = LoadVTF( buf, pLoadingName );
+ 	if ( !m_pLoadingTexture )
+ 	{
+-		Error( "Can't find background image %s\n", pLoadingName );
++		Warning( "Can't find background image %s\n", pLoadingName );
+ 		return false;
+ 	}
+ 
+@@ -652,7 +652,7 @@
+ 	m_pTitleTexture = LoadVTF( buf, pTitleName );
+ 	if ( !m_pTitleTexture )
+ 	{
+-		Error( "Can't find title image %s\n", pTitleName );
++		Warning( "Can't find title image %s\n", pTitleName );
+ 		return false;
+ 	}
+ 
