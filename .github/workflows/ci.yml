@@ -1238,8 +1238,6 @@ jobs:
       - name: Free disk before emulator (phone staging is no longer needed)
         if: always()
         run: |
-          rm -f android/out/csARM-phone.apk android/b-phone/csARM.apk
-          rm -f "$RUNNER_TEMP"/csARM-phone-apk.zip 2>/dev/null || true
           rm -rf android/assets/cstrike/pak01_*.vpk android/assets/cstrike/maps \
                  android/assets/cstrike/shaders /tmp/pano.tgz /tmp/pano_src \
                  /tmp/pak01_phone_list.txt /tmp/vpk_set.log
@@ -1318,7 +1316,7 @@ jobs:
           nohup env ANDROID_AVD_HOME="$ANDROID_AVD_HOME" "$EMU_BIN" -avd test \
             -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -accel $ACCEL -memory 4096 -cores 4 -port 5554 \
-            -partition-size 36864 > emulator.log 2>&1 &
+            -partition-size 20480 > emulator.log 2>&1 &
           echo $! > emu.pid
           sleep 5
           head -30 emulator.log || true
@@ -1463,9 +1461,27 @@ jobs:
             esac
             if [ "$ROOTOK" = "1" ]; then
               echo "adb root OK — direct push into app sandbox (single copy)"
+              # round 364: filtered depot — full 30.5GB does not fit the 20GB
+              # userdata; the engine needs map-complete chunks only (the same
+              # 15-chunk set the phone APK carries) + 5 maps + resource/shaders.
+              python3 scripts/vpk_phone_set.py "$SRC/cstrike/pak01_dir.vpk" 1.55 /tmp/depot_list.txt || true
+              PUSH="$HOME/csgo-push"; rm -rf "$PUSH"; mkdir -p "$PUSH/cstrike/maps"
+              cp "$SRC/cstrike/pak01_dir.vpk" "$PUSH/cstrike/" || true
+              while read -r V; do cp "$SRC/cstrike/$V" "$PUSH/cstrike/$V" || echo "::warning::depot missing $V"; done < /tmp/depot_list.txt
+              for F in "$SRC/cstrike/maps"/*; do
+                case "$(basename "$F")" in
+                  de_mirage*|de_dust2*|de_inferno*|de_train*|de_nuke*) cp "$F" "$PUSH/cstrike/maps/" || true ;;
+                esac
+              done
+              for SUB in resource shaders cfg bin scripts; do
+                [ -d "$SRC/cstrike/$SUB" ] && cp -r "$SRC/cstrike/$SUB" "$PUSH/cstrike/$SUB" || true
+              done
+              [ -f "$SRC/cstrike/gameinfo.txt" ] && cp "$SRC/cstrike/gameinfo.txt" "$PUSH/cstrike/" || true
+              [ -f "$SRC/cstrike/steam.inf" ] && cp "$SRC/cstrike/steam.inf" "$PUSH/cstrike/" || true
+              echo "filtered depot: $(du -sh "$PUSH" | cut -f1)"
               "$ADB" shell "rm -rf /data/data/com.csarm.port/files/cstrike" || true
               "$ADB" shell "mkdir -p /data/data/com.csarm.port/files" || true
-              "$ADB" push "$SRC/cstrike" /data/data/com.csarm.port/files/cstrike
+              "$ADB" push "$PUSH/cstrike" /data/data/com.csarm.port/files/cstrike
               if [ -d "$SRC/platform" ]; then
                 # csARM: the engine resolves the RELATIVE "platform" search
                 # path against -basedir (/data/user/0/com.csarm.port/files) and
