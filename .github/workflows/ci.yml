@@ -1194,7 +1194,7 @@ jobs:
         run: |
           mkdir -p android/assets/cstrike/maps android/out
           # 1) pick pak01 chunks that fit ~2GB (de_mirage-complete)
-          python3 scripts/vpk_phone_set.py "$SRC/cstrike/pak01_dir.vpk" 1.9 /tmp/pak01_phone_list.txt | tee /tmp/vpk_set.log
+          python3 scripts/vpk_phone_set.py "$SRC/cstrike/pak01_dir.vpk" 1.55 /tmp/pak01_phone_list.txt | tee /tmp/vpk_set.log
           # 2) stage chosen chunks into the APK assets (stored, not deflated)
           while read -r V; do
             cp "$SRC/cstrike/$V" "android/assets/cstrike/$V" || echo "::warning::missing $V"
@@ -1213,9 +1213,13 @@ jobs:
             || curl -sfL --retry 3 -o /tmp/pano.tgz "https://github.com/TrevenT/CSGOPanorama/archive/refs/heads/main.tar.gz" \
             || echo "::warning::panorama sources unavailable"
           [ -f /tmp/pano.tgz ] && tar xzf /tmp/pano.tgz -C /tmp/pano_src --strip-components=1
-          PANO_IMGS="$SRC/cstrike/panorama/images"
-          [ -d "$PANO_IMGS" ] || PANO_IMGS=""
+          PANO_IMGS=""
+          for CAND in "$SRC/cstrike/panorama/images" "$SRC/cstrike/panorama/panorama/images" "$SRC/platform/panorama/images" "$SRC/csgo/panorama/images"; do
+            [ -d "$CAND" ] && PANO_IMGS="$CAND" && break
+          done
+          echo "PANO_IMGS=$PANO_IMGS  svgs=$(find "$PANO_IMGS" -name '*.svg' 2>/dev/null | wc -l)"
           python3 scripts/pano_menu_build.py /tmp/pano_src "$PANO_IMGS" android/assets/panorama_menu
+          find android/assets/panorama_menu -name '*.svg' | wc -l
           ls android/assets/panorama_menu | head -6
           # 4) arm64-only phone build (content rides in assets/)
           CSARM_OUT=$PWD/android/b-phone bash android/build_apk.sh arm64-v8a
@@ -1230,6 +1234,14 @@ jobs:
           name: csARM-phone-apk
           path: android/out/csARM-phone.apk
           retention-days: 14
+
+      - name: Free disk before emulator (phone staging is no longer needed)
+        if: always()
+        run: |
+          rm -rf android/assets/cstrike/pak01_*.vpk android/assets/cstrike/maps \
+                 android/assets/cstrike/shaders /tmp/pano.tgz /tmp/pano_src \
+                 /tmp/pak01_phone_list.txt /tmp/vpk_set.log
+          df -h /home/runner | tail -1
 
       - name: Enable KVM (GitHub ubuntu runners have nested virt)
         run: |
