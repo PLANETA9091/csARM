@@ -47,11 +47,15 @@ fi
 # copy in CSARMActivity reads lengths through AssetFileDescriptor which
 # only works for stored entries).
 NOCOMP=""
-if "$BT/aapt2" link --help 2>&1 | grep -q "no-compress-regex"; then
-  NOCOMP="--no-compress-regex \\.vpk$|\\.bsp$|\\.nav$|\\.vcs$"
-elif "$BT/aapt2" link --help 2>&1 | grep -q "no-compress-extensions"; then
+A2H=$("$BT/aapt2" link --help 2>&1 || true)
+if echo "$A2H" | grep -q "no-compress-regex"; then
+  NOCOMP="--no-compress-regex vpk|bsp|nav|vcs"
+elif echo "$A2H" | grep -q "no-compress-extensions"; then
   NOCOMP="--no-compress-extensions vpk,bsp,nav,vcs"
+elif echo "$A2H" | grep -q "no-compress"; then
+  NOCOMP="--no-compress vpk|bsp|nav|vcs"
 fi
+echo "round 362 NOCOMP=[$NOCOMP]"
 # 1. manifest -> apk skeleton + R.java (assets: game content skeleton)
 "$BT/aapt2" link -o "$OUT/base.apk" \
   --manifest "$A/AndroidManifest.xml" -I "$AJAR" --java "$GEN" \
