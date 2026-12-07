@@ -1238,6 +1238,8 @@ jobs:
       - name: Free disk before emulator (phone staging is no longer needed)
         if: always()
         run: |
+          rm -f android/out/csARM-phone.apk android/b-phone/csARM.apk
+          rm -f "$RUNNER_TEMP"/csARM-phone-apk.zip 2>/dev/null || true
           rm -rf android/assets/cstrike/pak01_*.vpk android/assets/cstrike/maps \
                  android/assets/cstrike/shaders /tmp/pano.tgz /tmp/pano_src \
                  /tmp/pak01_phone_list.txt /tmp/vpk_set.log
@@ -1316,7 +1318,7 @@ jobs:
           nohup env ANDROID_AVD_HOME="$ANDROID_AVD_HOME" "$EMU_BIN" -avd test \
             -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -accel $ACCEL -memory 4096 -cores 4 -port 5554 \
-            -partition-size 40960 > emulator.log 2>&1 &
+            -partition-size 36864 > emulator.log 2>&1 &
           echo $! > emu.pid
           sleep 5
           head -30 emulator.log || true
