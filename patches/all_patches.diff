@@ -6541,3 +6541,20 @@ diff -ruN a/soundemittersystem/soundemittersystembase.cpp b/soundemittersystem/s
 +			Warning( "CSARM r369b: sound manifest '%s' missing - partial content, continuing\n", MANIFEST_FILE );
  		}		
  	}
+
+diff -ruN a/datacache/mdlcache.cpp b/datacache/mdlcache.cpp
+--- a/datacache/mdlcache.cpp	2026-08-10 03:28:37.000000000 +0000
++++ b/datacache/mdlcache.cpp	2026-12-08 17:20:00.000000000 +0000
+@@ -3059,10 +3059,10 @@
+ 					printf("\n ##### Model %s not found and %s couldn't be loaded", pModelName, ERROR_MODEL );
+ 					fflush( stdout );
+ 				}
+ 				
+-				Error( "Model %s not found and %s couldn't be loaded", pModelName, ERROR_MODEL );
++				Warning( "CSARM r371: model '%s' not found and %s missing - skipping (NULL)
+", pModelName, ERROR_MODEL );
+ 				if ( mod_lock_mdls_on_load.GetBool() )
+ 				{
+ 					pStudioData->m_ForceLockMutex.Unlock();
+ 				}
+ 				return NULL;
