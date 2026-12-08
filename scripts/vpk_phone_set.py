@@ -38,6 +38,13 @@ REQUIRED_CHUNKS = [
     # without it LoadGameSoundManifest() hit the upstream Error() branch and
     # the engine exited; also see the r369b Warning patch)
     203,
+    # run 370: props_foliage models (86 mdl) + cs_havana props
+    88,
+    # run 370: shared critical chunk - models/error.mdl fallback, player
+    # models, flashlight001/lightsprite/glasswindow048a engine textures
+    125,
+    # run 370: props_foliage remainder (13 mdl)
+    67,
 ]
 
 def parse_dir(path):
