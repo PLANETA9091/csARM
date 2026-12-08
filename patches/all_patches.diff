@@ -6551,8 +6551,7 @@ diff -ruN a/datacache/mdlcache.cpp b/datacache/mdlcache.cpp
  				}
  				
 -				Error( "Model %s not found and %s couldn't be loaded", pModelName, ERROR_MODEL );
-+				Warning( "CSARM r371: model '%s' not found and %s missing - skipping (NULL)
-", pModelName, ERROR_MODEL );
++				Warning( "CSARM r371: model '%s' not found and %s missing - skipping (NULL)\n", pModelName, ERROR_MODEL );
  				if ( mod_lock_mdls_on_load.GetBool() )
  				{
  					pStudioData->m_ForceLockMutex.Unlock();
