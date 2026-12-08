@@ -1200,7 +1200,9 @@ jobs:
             cp "$SRC/cstrike/$V" "android/assets/cstrike/$V" || echo "::warning::missing $V"
           done < /tmp/pak01_phone_list.txt
           # playable map list: bsp + nav (bot navigation)
-          for M in de_mirage de_dust2 de_inferno de_train de_nuke de_overpass de_vertigo cs_office; do
+          # r368b: 3 maps keeps the phone APK < 4GB (run 368: 27 chunks +
+          # 8 maps crossed the 4GB zip32 boundary and aapt2 refused to pack).
+          for M in de_mirage de_dust2 de_inferno; do
             for F in "$SRC/cstrike/maps/$M.bsp" "$SRC/cstrike/maps/$M.nav"; do
               [ -f "$F" ] && cp "$F" "android/assets/cstrike/maps/$(basename $F)" || true
             done
