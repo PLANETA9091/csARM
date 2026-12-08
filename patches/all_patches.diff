@@ -6526,3 +6526,18 @@ diff -ruN a/engine/sys_getmodes.cpp b/engine/sys_getmodes.cpp
  		return false;
  	}
  
+
+diff -ruN a/soundemittersystem/soundemittersystembase.cpp b/soundemittersystem/soundemittersystembase.cpp
+--- a/soundemittersystem/soundemittersystembase.cpp	2026-08-10 03:28:37.000000000 +0000
++++ b/soundemittersystem/soundemittersystembase.cpp	2026-12-08 16:10:00.000000000 +0000
+@@ -271,9 +271,9 @@
+ 		if( IsPS3() )
+ 		{
+ 			return false;
+ 		}
+ 		else
+ 		{
+-			Error( "Unable to load manifest file '%s'\n", MANIFEST_FILE );
++			Warning( "CSARM r369b: sound manifest '%s' missing - partial content, continuing\n", MANIFEST_FILE );
+ 		}		
+ 	}
