@@ -1,18 +1,40 @@
 #!/usr/bin/env python3
-"""csARM phone APK: pick the pak01_*.vpk set that fits a target size.
+"""csARM phone APK / emulator depot: pick the pak01_*.vpk set (round 368).
 
-Parses cstrike/pak01_dir.vpk (CS:GO legacy 1.38.8.1, VPK v2 multi-chunk):
-  - chunks that carry de_mirage content are MANDATORY
-  - chunks with the shared assets every map precaches (players, weapons,
-    particles, sounds, resource) rank next by useful weight
-  - remaining budget is filled with the lowest-indexed chunks (general
-    materials/textures first) so the APK carries ~2 GB of real content
+Round 367 verdict (run 47902299434): the world rendered BLACK because 116
+de_mirage VTFs (brick/concrete/plaster/wood/tile/metal/detail/sprites/vgui)
+live in pak01 chunks that were never staged.  The old logic classified only
+'de_mirage'-named paths as mandatory (12 chunks, 8.3% mirage bytes) and
+filled the rest with a single lowest-index chunk.
+
+New data-driven set:
+  - MIRAGE CORE  : chunks with >= 20 MiB of de_mirage-named content (095/049/073)
+  - REQUIRED     : chunks that carry the 116 VTFs the engine asked for in
+                   run 367 + skybox (116 jungle, 132 sky_dust) + weapon
+                   viewmodel materials (063) + weapon sounds (134)
+                   + panorama icons (178 — 652 svg incl. all icons/ui)
+  - FILL         : remaining budget spent on chunks ranked by loose
+                   materials/*.vtf weight (world textures first)
 
 Usage: vpk_phone_set.py <pak01_dir.vpk> <target_gib> [out_list.txt]
-Prints the chosen pak01_### list (no dir — it ships from the repo) and, when
-an output path is given, one filename per line for the CI unzip step.
 """
 import struct, sys, collections
+
+# derived from run 367 console "Error reading material data" list (116 VTFs)
+# + vpk cross-reference; see scripts/vpk_chunk_analysis.py in the workspace.
+REQUIRED_CHUNKS = [
+    # world material library for de_mirage (brick, concrete, plaster, wood,
+    # tile, stone, metal, detail, decals, sprites/hud, vgui, cs_italy, dust)
+    2, 3, 4, 6, 28, 53, 70, 79, 87, 92, 114, 126, 127, 138, 149, 170, 172, 182, 201,
+    # skybox: de_mirage 'jungle' + dust/vertigo_hdr variants
+    116, 132,
+    # weapon viewmodel materials (w_models/customization, biggest share)
+    63,
+    # weapon sounds (sound/weapons)
+    134,
+    # panorama icons: 652 svg incl. materials/panorama/images/icons/ui/*
+    178,
+]
 
 def parse_dir(path):
     data = open(path, 'rb').read()
@@ -47,61 +69,54 @@ def parse_dir(path):
                 files.append((f'{path_}/{name}.{ext}', ai, sz))
     return files
 
-def classify(path):
-    p = path.lower()
-    if 'de_mirage' in p:
-        return 'mirage'
-    if ('materials/models/player' in p or 'models/player' in p or
-        'materials/models/weapons' in p or 'models/weapons' in p or
-        'sound/weapons' in p or 'sound/bots' in p or 'sound/player' in p or
-        'materials/particles' in p or p.startswith('particles/') or
-        'materials/effects' in p or 'materials/environment' in p or
-        'sound/physics' in p or 'sound/ambient' in p or
-        'materials/dev/' in p or 'materials/vgui' in p or
-        p.startswith('resource/')):
-        return 'base'
-    return 'other'
-
 def main():
     vpk, target_gib = sys.argv[1], float(sys.argv[2])
     out_list = sys.argv[3] if len(sys.argv) > 3 else None
     files = parse_dir(vpk)
     print(f'dir entries: {len(files)}')
-    cls_by_arch = collections.defaultdict(lambda: collections.Counter())
-    sz_by_arch = collections.defaultdict(lambda: collections.Counter())
-    for p, a, s in files:
-        cls_by_arch[a][classify(p)] += 1
-        sz_by_arch[a][classify(p)] += s
 
-    dirs_chunks = [a for a in cls_by_arch if a == 0x7fff]
-    print(f'dir-embedded (0x7fff) files: {sum(cls_by_arch[0x7fff].values())}')
-    real = [a for a in cls_by_arch if a != 0x7fff]
-    mirage = [a for a in real if sz_by_arch[a]['mirage'] > 0]
-    base = [a for a in real if a not in mirage and sz_by_arch[a]['base'] > 0]
-    other = [a for a in real if a not in mirage and a not in base]
-    mirage.sort(key=lambda a: -sz_by_arch[a]['mirage'])
-    base.sort(key=lambda a: -(sz_by_arch[a]['mirage'] + sz_by_arch[a]['base']))
-    other.sort()
-    budget = target_gib * 1024 ** 3
-    chosen, used = [], 0
-    for a in mirage:
-        chosen.append((a, 'mirage')); used += sum(sz_by_arch[a].values())
-    for a in base:
-        total = sum(sz_by_arch[a].values())
-        if used + total > budget * 0.92:
+    tot = collections.defaultdict(int)      # chunk -> all bytes
+    mir = collections.defaultdict(int)      # chunk -> de_mirage bytes
+    matvtf = collections.defaultdict(int)   # chunk -> materials/*.vtf bytes
+    for p, a, s in files:
+        if a == 0x7fff:
             continue
-        chosen.append((a, 'base')); used += total
-    for a in other:
-        total = sum(sz_by_arch[a].values())
-        if used + total > budget:
-            continue
-        chosen.append((a, 'other')); used += total
-    ids = [a for a, _ in chosen]
-    names = [f'pak01_{a:03d}.vpk' for a in ids]
-    print(f'chosen {len(ids)} chunks, payload {used/1024**3:.2f} GiB (target {target_gib})')
-    print('mirage chunks:', [f'{a:03d}' for a in mirage])
-    print('base chunks :', len([x for x, t in chosen if t == 'base']))
-    print('fill chunks :', len([x for x, t in chosen if t == 'other']))
+        tot[a] += s
+        pl = p.lower()
+        if 'de_mirage' in pl:
+            mir[a] += s
+        if pl.startswith('materials/') and pl.endswith('.vtf'):
+            matvtf[a] += s
+
+    # 1) mirage core: real mirage content carriers
+    core = sorted(a for a in tot if mir[a] >= 20 * 2**20)
+    # 2) required world/weapon/sky/icon chunks (verified against the dir vpk)
+    req = [a for a in REQUIRED_CHUNKS if a in tot]
+    missing_req = [a for a in REQUIRED_CHUNKS if a not in tot]
+    if missing_req:
+        print(f'WARNING: required chunks not in this depot: {missing_req}')
+    chosen = sorted(set(core) | set(req))
+    used = sum(tot[a] for a in chosen)
+
+    # 3) fill remaining budget with material-heavy chunks (world textures)
+    budget = target_gib * 1024**3
+    if used < budget:
+        fill = sorted((a for a in tot if a not in chosen),
+                      key=lambda a: -matvtf[a])
+        for a in fill:
+            if matvtf[a] <= 0:
+                continue
+            if used + tot[a] > budget:
+                continue
+            chosen.append(a); used += tot[a]
+
+    chosen.sort()
+    print(f'chosen {len(chosen)} chunks, payload {used/1024**3:.2f} GiB (target {target_gib})')
+    print('mirage core:', [f'{a:03d}' for a in core])
+    print('required   :', ' '.join(f'{a:03d}' for a in req))
+    fill = [a for a in chosen if a not in core and a not in req]
+    print('fill       :', ' '.join(f'{a:03d}' for a in fill) or '(none)')
+    names = [f'pak01_{a:03d}.vpk' for a in chosen]
     print('files:', ' '.join(names))
     if out_list:
         with open(out_list, 'w') as f:
