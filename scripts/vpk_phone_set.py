@@ -34,6 +34,10 @@ REQUIRED_CHUNKS = [
     134,
     # panorama icons: 652 svg incl. materials/panorama/images/icons/ui/*
     178,
+    # scripts/game_sounds_manifest.txt + 70 game_sounds scripts (run 369:
+    # without it LoadGameSoundManifest() hit the upstream Error() branch and
+    # the engine exited; also see the r369b Warning patch)
+    203,
 ]
 
 def parse_dir(path):
