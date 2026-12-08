@@ -1218,8 +1218,18 @@ jobs:
             [ -d "$CAND" ] && PANO_IMGS="$CAND" && break
           done
           echo "PANO_IMGS=$PANO_IMGS  svgs=$(find "$PANO_IMGS" -name '*.svg' 2>/dev/null | wc -l)"
-          python3 scripts/pano_menu_build.py /tmp/pano_src "$PANO_IMGS" android/assets/panorama_menu
-          find android/assets/panorama_menu -name '*.svg' | wc -l
+          # round 368: REAL Panorama icons - extract from depot chunks
+          # (pak01_178 carries 652 svg incl. all icons/ui); fallback: the
+          # Juknum/counter-strike-icons mirror (svg rips of game files).
+          rm -rf /tmp/pano_icons_depot
+          python3 scripts/extract_vpk_icons.py "$SRC/cstrike/pak01_dir.vpk" /tmp/pano_icons_depot || true
+          rm -rf /tmp/csi && git clone --depth 1 https://github.com/Juknum/counter-strike-icons.git /tmp/csi || echo "::warning::icon mirror clone failed"
+          PANO_FB=""
+          [ -d /tmp/pano_icons_depot/materials ] && PANO_FB="$PANO_FB /tmp/pano_icons_depot"
+          [ -d /tmp/csi/csgo/materials ] && PANO_FB="$PANO_FB /tmp/csi/csgo"
+          echo "PANO_FB=$PANO_FB"
+          python3 scripts/pano_menu_build.py /tmp/pano_src "$PANO_IMGS" android/assets/panorama_menu $PANO_FB
+          echo "menu icons: $(find android/assets/panorama_menu/icons -name '*.svg' | wc -l)"
           ls android/assets/panorama_menu | head -6
           # 4) arm64-only phone build (content rides in assets/)
           CSARM_OUT=$PWD/android/b-phone bash android/build_apk.sh arm64-v8a
