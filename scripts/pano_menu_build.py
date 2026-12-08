@@ -170,16 +170,28 @@ ICONS = {
     'back':   'icons/ui/back.svg',
 }
 
-def copy_icons(images_dir, out_dir, html_text):
-    """Copy every panorama icon referenced by the HTML from the depot."""
+def copy_icons(images_dir, out_dir, html_text, fallbacks=()):
+    """Copy every panorama icon referenced by the HTML.
+
+    Order: depot loose images dir (images_dir/<url>), then fallback roots
+    laid out as <root>/materials/panorama/images/<url> (depot-extracted tree
+    or the Juknum/counter-strike-icons mirror clone).
+    """
     odir = os.path.join(out_dir, 'icons')
     os.makedirs(odir, exist_ok=True)
     missing = []
     for url in set(re.findall(r'icons/([A-Za-z0-9_/.-]+\.svg)', html_text)):
-        src = os.path.join(images_dir, url)
         dst = os.path.join(odir, url)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        if os.path.isfile(src):
+        # url is relative to panorama/images/icons/ (regex strips that prefix)
+        src = os.path.join(images_dir, 'icons', url) if images_dir and os.path.isdir(images_dir) else None
+        if not (src and os.path.isfile(src)):
+            for root in fallbacks:
+                cand = os.path.join(root, 'materials', 'panorama', 'images', 'icons', url)
+                if os.path.isfile(cand):
+                    src = cand
+                    break
+        if src and os.path.isfile(src):
             shutil.copy2(src, dst)
         else:
             missing.append(url)
@@ -434,12 +446,16 @@ def main():
 
     missing = []
     if images_dir and os.path.isdir(images_dir):
-        missing = copy_icons(images_dir, out_dir, HTML)
+        missing = copy_icons(images_dir, out_dir, HTML, fallbacks=sys.argv[4:])
+    else:
+        missing = copy_icons('', out_dir, HTML, fallbacks=sys.argv[4:])
     print('panorama menu built:', out_dir)
     print('css bytes:', os.path.getsize(os.path.join(out_dir, 'menu.css')),
           'html bytes:', os.path.getsize(os.path.join(out_dir, 'index.html')))
+    n_icons = sum(len(fs) for _, _, fs in os.walk(os.path.join(out_dir, 'icons')))
+    print('icons copied:', n_icons)
     if missing:
-        print('missing icons (fallback inline will not be generated):')
+        print('missing icons (labels remain as fallback):')
         for m in missing[:12]:
             print('  -', m)
 
