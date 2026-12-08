@@ -56,6 +56,27 @@ elif echo "$A2H" | grep -q "no-compress"; then
   NOCOMP="--no-compress vpk|bsp|nav|vcs"
 fi
 echo "round 362 NOCOMP=[$NOCOMP]"
+echo "round 368b: stage big content out of aapt2 (zip32 4GB offset limit)"
+BIGLIST="$OUT/big.list"; BIGSTAGE="$OUT/bigstage"
+mkdir -p "$BIGSTAGE"; : > "$BIGLIST"
+restore_big() {
+  [ -f "$BIGLIST" ] || return 0
+  while IFS= read -r rel; do
+    [ -f "$BIGSTAGE/$rel" ] || continue
+    mkdir -p "$A/$(dirname "$rel")"
+    mv "$BIGSTAGE/$rel" "$A/$rel"
+  done < "$BIGLIST"
+}
+trap restore_big EXIT
+if [ -d "$A/assets" ]; then
+  find "$A/assets" -type f \( -name '*.vpk' -o -name '*.bsp' \) -size +8M | while IFS= read -r f; do
+    rel=${f#"$A/"}
+    echo "$rel" >> "$BIGLIST"
+    mkdir -p "$BIGSTAGE/$(dirname "$rel")"
+    mv "$f" "$BIGSTAGE/$rel"
+  done
+  echo "big content staged: $(wc -l < "$BIGLIST") entries ($(du -sh "$BIGSTAGE" | cut -f1))"
+fi
 # 1. manifest -> apk skeleton + R.java (assets: game content skeleton)
 "$BT/aapt2" link -o "$OUT/base.apk" \
   --manifest "$A/AndroidManifest.xml" -I "$AJAR" --java "$GEN" \
@@ -145,6 +166,15 @@ for ABI in arm64-v8a x86_64; do
     [ "$APKABI" = "universal" ] || { echo "ERROR: requested ABI $ABI has no libs"; exit 1; }
   fi
 done
+
+# 5b. r368b: big content back in — Info-ZIP with stored (no-compress)
+# entries; zip64-capable if the archive ever crosses 4GB (aapt2 -A is not).
+if [ -s "$BIGLIST" ]; then
+  echo "adding $(wc -l < "$BIGLIST") big content entries via zip -@ (stored)"
+  (cd "$BIGSTAGE" && zip -q -n vpk:bsp:nav "$OUT/unsigned.apk" -@ < "$BIGLIST")
+fi
+restore_big
+trap - EXIT
 
 # 5. align + sign (debug key)
 "$BT/zipalign" -f 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
