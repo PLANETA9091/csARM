@@ -25,7 +25,7 @@ import struct, sys, collections
 REQUIRED_CHUNKS = [
     # world material library for de_mirage (brick, concrete, plaster, wood,
     # tile, stone, metal, detail, decals, sprites/hud, vgui, cs_italy, dust)
-    2, 3, 4, 6, 28, 53, 70, 79, 87, 92, 114, 126, 127, 138, 149, 170, 172, 182, 201,
+    2, 3, 4, 6, 28, 53, 70, 79, 87, 92, 114, 126, 127, 138, 149, 182, 201,
     # skybox: de_mirage 'jungle' + dust/vertigo_hdr variants
     116, 132,
     # weapon viewmodel materials (w_models/customization, biggest share)
@@ -43,8 +43,10 @@ REQUIRED_CHUNKS = [
     # run 370: shared critical chunk - models/error.mdl fallback, player
     # models, flashlight001/lightsprite/glasswindow048a engine textures
     125,
-    # run 370: props_foliage remainder (13 mdl)
-    67,
+    # (r372b: chunks 67/170/172 dropped — props_foliage rest, decals,
+    # scoreboard HUD sheets — to keep the phone APK under the 4GB zip32
+    # boundary; run 372 died in zipalign on a 4.2GB big-stage.  Missing
+    # models degrade to error.mdl (chunk 125) via the r371 Warning patch.)
 ]
 
 def parse_dir(path):
