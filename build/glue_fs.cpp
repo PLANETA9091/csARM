@@ -25,6 +25,7 @@ bool GetVConfigRegistrySetting(const char *pName, char *pReturn, int size)
  * backtrace() at API 30; _Unwind_* resolve via C++ exception plumbing). */
 #include <dlfcn.h>
 #include <unwind.h>
+#include <android/log.h>
 
 struct FsBtCtx { void **frames; int max; int n; };
 
@@ -37,7 +38,7 @@ static _Unwind_Reason_Code fs_bt_cb( struct _Unwind_Context *ctx, void *data )
 	return _URC_NO_REASON;
 }
 
-extern "C" void csarm_fs_null_bt( int tag )
+void csarm_fs_null_bt( int tag )  // C++ linkage (called via block-scope decl)
 {
 	static int s_nCalls[2] = { 0, 0 };
 	int n = ++s_nCalls[ tag & 1 ];
