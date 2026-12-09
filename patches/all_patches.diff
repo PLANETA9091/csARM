@@ -6595,3 +6595,29 @@ diff -ruN a/filesystem/basefilesystem.cpp b/filesystem/basefilesystem.cpp
 +		return;
  	}
  
+
+diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
+--- a/vpklib/packedstore.cpp	2026-08-10 03:28:37.000000000 +0000
++++ b/vpklib/packedstore.cpp	2026-12-09 16:30:00.000000000 +0000
+@@ -1494,7 +1494,21 @@
+ #else
+ 		m_FileHandles[nFileHandleIdx].m_hFileHandle = m_pFileSystem->Open( pszDataFileName, "rb" );
+ 		if ( m_FileHandles[nFileHandleIdx].m_hFileHandle != FILESYSTEM_INVALID_HANDLE )
+ 		{
+ 			m_FileHandles[nFileHandleIdx].m_nFileNumber = nFileNumber;
++			void csarm_log_path( const char *what, const char *path, int num );
++			static bool s_bChunkOkLogged = false;
++			if ( !s_bChunkOkLogged )
++			{
++				s_bChunkOkLogged = true;
++				csarm_log_path( "chunkok", pszDataFileName, nFileNumber );
++			}
+ 		}
++		else
++		{
++			void csarm_log_path( const char *what, const char *path, int num );
++			static int s_nChunkFailSpam = 0;
++			if ( s_nChunkFailSpam++ < 10 || ( s_nChunkFailSpam % 100000 ) == 0 )
++				csarm_log_path( "chunkfail", pszDataFileName, nFileNumber );
++		}
+ #endif
