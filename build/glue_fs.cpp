@@ -61,3 +61,28 @@ void csarm_fs_null_bt( int tag )  // C++ linkage (called via block-scope decl)
 				"BT %02d %p", i, bt[i] );
 	}
 }
+
+/* csARM r377: log the VPK chunk path on successful/failed open.  Run 376
+ * proved the NULL-handle storm comes from CPackedStore::GetFileHandle whose
+ * chunk Open() fails (m_nFileNumber stays -1, every ReadData retries).
+ * The path tells us whether the base name or the search path is wrong. */
+#include <string.h>
+
+void csarm_log_path( const char *what, const char *path, int num )
+{
+	static int s_nFails = 0;
+	int isFail = ( what != NULL && strstr( what, "fail" ) != NULL );
+	if ( isFail )
+	{
+		int n = ++s_nFails;
+		if ( n > 10 && ( n % 100000 ) != 0 )
+			return;
+	}
+	__android_log_print( ANDROID_LOG_ERROR, "CSARM_FSDIAG",
+		"%s path='%s' file#%d", what, path ? path : "(null)", num );
+	if ( isFail )
+	{
+		/* symbolized backtrace on the failure path (r374 machinery) */
+		csarm_fs_null_bt( 2 );
+	}
+}
