@@ -6557,3 +6557,37 @@ diff -ruN a/datacache/mdlcache.cpp b/datacache/mdlcache.cpp
  					pStudioData->m_ForceLockMutex.Unlock();
  				}
  				return NULL;
+
+diff -ruN a/filesystem/basefilesystem.cpp b/filesystem/basefilesystem.cpp
+--- a/filesystem/basefilesystem.cpp	2026-08-10 03:28:37.000000000 +0000
++++ b/filesystem/basefilesystem.cpp	2026-12-08 20:05:00.000000000 +0000
+@@ -4944,7 +4944,12 @@
+ 	NoteIO();
+ 	if ( !file )
+ 	{
+-		FileSystemWarning( FILESYSTEM_WARNING, "FS:  Tried to Read NULL file handle!\n" );
+-		return 0;
++		static int s_nNullReadSpam = 0;
++		++s_nNullReadSpam;
++		if ( s_nNullReadSpam <= 6 || ( s_nNullReadSpam % 50000 ) == 0 )
++		{
++			FileSystemWarning( FILESYSTEM_WARNING, "CSARM r374: Read NULL handle #%d\n", s_nNullReadSpam );
++			csarm_fs_null_bt( 0 );
++		}
+ 	}
+ 	if ( size < 0 )
+@@ -4616,7 +4616,12 @@
+ 	CFileHandle *fh = ( CFileHandle *)file;
+ 	if ( !fh )
+ 	{
+-		FileSystemWarning( FILESYSTEM_WARNING, "Tried to Seek NULL file handle!\n" );
+-		return;
++		static int s_nNullSeekSpam = 0;
++		++s_nNullSeekSpam;
++		if ( s_nNullSeekSpam <= 6 || ( s_nNullSeekSpam % 50000 ) == 0 )
++		{
++			FileSystemWarning( FILESYSTEM_WARNING, "CSARM r374: Seek NULL handle #%d\n", s_nNullSeekSpam );
++			csarm_fs_null_bt( 1 );
++		}
+ 	}
+ 
