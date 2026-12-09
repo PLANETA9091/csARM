@@ -25,7 +25,7 @@ import struct, sys, collections
 REQUIRED_CHUNKS = [
     # world material library for de_mirage (brick, concrete, plaster, wood,
     # tile, stone, metal, detail, decals, sprites/hud, vgui, cs_italy, dust)
-    2, 3, 4, 6, 28, 53, 70, 79, 87, 92, 114, 126, 127, 138, 149, 182, 201,
+    2, 3, 4, 6, 20, 28, 53, 70, 74, 79, 87, 92, 114, 126, 127, 138, 149, 182, 201,
     # skybox: de_mirage 'jungle' + dust/vertigo_hdr variants
     116, 132,
     # weapon viewmodel materials (w_models/customization, biggest share)
