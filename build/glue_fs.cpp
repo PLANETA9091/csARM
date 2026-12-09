@@ -17,3 +17,46 @@ void FileSystem_UpdateAddonSearchPaths(IFileSystem *pFileSystem) { (void)pFileSy
  * is no registry on Android — report "setting absent". */
 bool GetVConfigRegistrySetting(const char *pName, char *pReturn, int size)
 { (void)pName; (void)pReturn; (void)size; return false; }
+
+/* csARM r374: symbolized backtrace for the NULL-file-handle read loop that
+ * blocks Host_NewGame (run 373: 888MB of "Tried to Read/Seek NULL file
+ * handle!" spam, no frames after NewGame, world black under the overlay).
+ * Same _Unwind_Backtrace + dladdr pattern as glue_exit.cpp (bionic has no
+ * backtrace() at API 30; _Unwind_* resolve via C++ exception plumbing). */
+#include <dlfcn.h>
+#include <unwind.h>
+
+struct FsBtCtx { void **frames; int max; int n; };
+
+static _Unwind_Reason_Code fs_bt_cb( struct _Unwind_Context *ctx, void *data )
+{
+	FsBtCtx *c = (FsBtCtx *)data;
+	if ( c->n >= c->max )
+		return _URC_END_OF_STACK;
+	c->frames[ c->n++ ] = (void *)_Unwind_GetIP( ctx );
+	return _URC_NO_REASON;
+}
+
+extern "C" void csarm_fs_null_bt( int tag )
+{
+	static int s_nCalls[2] = { 0, 0 };
+	int n = ++s_nCalls[ tag & 1 ];
+	if ( n > 6 && ( n % 100000 ) != 0 )
+		return;
+	void *bt[16];
+	FsBtCtx ctx = { bt, 16, 0 };
+	_Unwind_Backtrace( fs_bt_cb, &ctx );
+	__android_log_print( ANDROID_LOG_ERROR, "CSARM_FSDIAG",
+		"null-handle #%d tag=%d depth=%d", n, tag, ctx.n );
+	for ( int i = 0; i < ctx.n; i++ )
+	{
+		Dl_info info;
+		if ( dladdr( bt[i], &info ) && info.dli_fname )
+			__android_log_print( ANDROID_LOG_ERROR, "CSARM_FSDIAG",
+				"BT %02d %s+%lx", i, info.dli_fname,
+				(unsigned long)( (char *)bt[i] - (char *)info.dli_fbase ) );
+		else
+			__android_log_print( ANDROID_LOG_ERROR, "CSARM_FSDIAG",
+				"BT %02d %p", i, bt[i] );
+	}
+}
