@@ -6630,6 +6630,7 @@ diff -ruN a/soundemittersystem/soundemittersystembase.cpp b/soundemittersystem/s
  		AccumulateFileNameAndTimestampIntoChecksum( &crc, MANIFEST_FILE );
  
  		for ( KeyValues *sub = manifest->GetFirstSubKey(); sub != NULL; sub = sub->GetNextKey() )
+ 		{
 +			/* csARM r380: run 379 - LoadGameSoundManifest reads every entry of
 +			 * scripts/game_sounds_manifest.txt; the music scripts live in
 +			 * pak01_184/185/195 which are not staged on the phone, and each
@@ -6643,5 +6644,4 @@ diff -ruN a/soundemittersystem/soundemittersystembase.cpp b/soundemittersystem/s
 +				Warning( "CSARM r380: skipping music sound script '%s'\n", sub->GetString() );
 +				continue;
 +			}
- 		{
  			if ( !Q_stricmp( sub->GetName(), "precache_file" ) )
