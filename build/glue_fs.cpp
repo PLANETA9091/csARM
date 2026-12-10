@@ -68,6 +68,9 @@ void csarm_fs_null_bt( int tag )  // C++ linkage (called via block-scope decl)
  * The path tells us whether the base name or the search path is wrong. */
 #include <string.h>
 
+// tier0 console spew (engine console -> engine_console.log)
+extern "C" void Warning( const char *pMsg, ... );
+
 void csarm_log_path( const char *what, const char *path, int num )
 {
 	static int s_nFails = 0;
@@ -80,6 +83,11 @@ void csarm_log_path( const char *what, const char *path, int num )
 	}
 	__android_log_print( ANDROID_LOG_ERROR, "CSARM_FSDIAG",
 		"%s path='%s' file#%d", what, path ? path : "(null)", num );
+	/* csARM r380: the logcat main ring buffer floods during the r374 storm
+	 * and drops every diagnostic after the first six; the engine console
+	 * (engine_console.log, collected by CI) survives.  tier0 exports the
+	 * C symbol Warning() (verified with nm on libtier0.so). */
+	Warning( "CSARM_FSDIAG %s path='%s' file#%d", what, path ? path : "(null)", num );
 	if ( isFail )
 	{
 		/* symbolized backtrace on the failure path (r374 machinery) */
