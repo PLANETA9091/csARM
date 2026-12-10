@@ -6621,3 +6621,27 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
 +				csarm_log_path( "chunkfail", pszDataFileName, nFileNumber );
 +		}
  #endif
+
+diff -ruN a/soundemittersystem/soundemittersystembase.cpp b/soundemittersystem/soundemittersystembase.cpp
+--- a/soundemittersystem/soundemittersystembase.cpp	2026-08-10 03:28:37.000000000 +0000
++++ b/soundemittersystem/soundemittersystembase.cpp	2026-12-10 19:00:00.000000000 +0000
+@@ -235,6 +235,19 @@
+ 	{
+ 		AccumulateFileNameAndTimestampIntoChecksum( &crc, MANIFEST_FILE );
+ 
+ 		for ( KeyValues *sub = manifest->GetFirstSubKey(); sub != NULL; sub = sub->GetNextKey() )
++			/* csARM r380: run 379 - LoadGameSoundManifest reads every entry of
++			 * scripts/game_sounds_manifest.txt; the music scripts live in
++			 * pak01_184/185/195 which are not staged on the phone, and each
++			 * missing script triggered a PackedStore NULL-handle storm
++			 * (96.15M reads in the map probe).  Skip them; the full dump
++			 * names every entry so a verdict can extend the filter. */
++			Warning( "CSARM r380: sound manifest entry '%s' = '%s'\n",
++				sub->GetName(), sub->GetString() );
++			if ( Q_stristr( sub->GetString(), "music" ) )
++			{
++				Warning( "CSARM r380: skipping music sound script '%s'\n", sub->GetString() );
++				continue;
++			}
+ 		{
+ 			if ( !Q_stricmp( sub->GetName(), "precache_file" ) )
