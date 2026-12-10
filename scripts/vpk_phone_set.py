@@ -28,8 +28,9 @@ REQUIRED_CHUNKS = [
     2, 3, 4, 6, 20, 28, 53, 70, 74, 79, 87, 92, 114, 126, 127, 138, 149, 182, 201,
     # skybox: de_mirage 'jungle' + dust/vertigo_hdr variants
     116, 132,
-    # weapon viewmodel materials (w_models/customization, biggest share)
-    63,
+    # (r379: 63 dropped — weapon viewmodel materials, 174 MiB — to keep the
+    # big-stage under the 4GB zip32 boundary after adding 020/074 in r378;
+    # viewmodels degrade to error.mdl via the r371 Warning patch)
     # weapon sounds (sound/weapons)
     134,
     # panorama icons: 652 svg incl. materials/panorama/images/icons/ui/*
@@ -38,8 +39,8 @@ REQUIRED_CHUNKS = [
     # without it LoadGameSoundManifest() hit the upstream Error() branch and
     # the engine exited; also see the r369b Warning patch)
     203,
-    # run 370: props_foliage models (86 mdl) + cs_havana props
-    88,
+    # (r379: 88 dropped — props_foliage/cs_havana models, 128 MiB — same
+    # 4GB zip32 budget as 63; models degrade to error.mdl)
     # run 370: shared critical chunk - models/error.mdl fallback, player
     # models, flashlight001/lightsprite/glasswindow048a engine textures
     125,
