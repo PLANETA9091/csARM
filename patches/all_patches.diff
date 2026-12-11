@@ -6701,3 +6701,42 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  	m_listCachedVPKReadsFailed.AddToTail( cachedVPKRead );
  	m_rwlock.UnlockWrite();
  }
+
+diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
+--- a/vpklib/packedstore.cpp	2026-08-10 03:28:37.000000000 +0000
++++ b/vpklib/packedstore.cpp	2026-12-11 21:00:00.000000000 +0000
+@@ -1462,3 +1462,7 @@
+ 	GetDataFileName( pchFileNameOut, cchFileNameOut, handle.m_nFileNumber );
+ }
+ 
++/* csARM r384: bounded record of chunks whose Open failed (not staged in
++ * the phone APK).  Lets ReadData fast-fail instead of re-attempting fopen
++ * on every cache miss (29M misses in run 383). */
++static bool s_bCsarmChunkOpenFailed[256];
+@@ -1499,8 +1499,12 @@
+ 		}
+ 		else
+ 		{
++			/* csARM r384: remember the failure so ReadData fast-fails without
++			 * re-attempting fopen on every miss (29M misses in run 383). */
++			if ( nFileNumber >= 0 && nFileNumber < 256 )
++				s_bCsarmChunkOpenFailed[ nFileNumber ] = true;
+ 			void csarm_log_path( const char *what, const char *path, int num );
+ 			static int s_nChunkFailSpam = 0;
+ 			if ( s_nChunkFailSpam++ < 10 || ( s_nChunkFailSpam % 100000 ) == 0 )
+ 				csarm_log_path( "chunkfail", pszDataFileName, nFileNumber );
+ 		}
+@@ -1213,5 +1213,13 @@
+ 		if ( nNumBytes > 0 )
+ 		{
++			/* csARM r384: unstaged chunk - fast-fail the read instead of
++			 * re-attempting fopen and issuing NULL Seek/Read pairs.  Keep
++			 * end-of-call semantics: drain the (empty) retry queue, return. */
++			if ( handle.m_nFileNumber >= 0 && handle.m_nFileNumber < 256 && s_bCsarmChunkOpenFailed[ handle.m_nFileNumber ] )
++			{
++				m_PackedStoreReadCache.RetryAllBadCacheLines();
++				return nRet;
++			}
+ 			FileHandleTracker_t &fHandle = GetFileHandle( handle.m_nFileNumber );
+ 			int nDesiredPos = handle.m_nFileOffset + handle.m_nCurrentFileOffset - handle.m_nMetaDataSize;
+ 			int nRead;
