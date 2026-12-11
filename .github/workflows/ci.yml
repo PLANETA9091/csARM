@@ -1895,20 +1895,35 @@ jobs:
           # client dll, VGUI) outruns the old 12s capture window on software
           # GL; keep the emulator up to 15 more minutes with spaced captures
           # so the main menu lands in an artifact.  All best-effort.
-          sleep 300
-          "$ADB" -s emulator-5554 exec-out screencap -p > map3.png || true
-          sleep 300
-          "$ADB" -s emulator-5554 exec-out screencap -p > map4.png || true
-          sleep 300
-          "$ADB" -s emulator-5554 exec-out screencap -p > map5.png || true
-          # csARM round 113: the #269 console shows the engine STILL precaching
-          # at the end of the 23min window (software emulation is slow) - give
-          # the load 10 more minutes; if draws start (menu/plaque render) the
-          # round 111 sampler flips src bytes non-00 and the menu lands here.
-          sleep 300
-          "$ADB" -s emulator-5554 exec-out screencap -p > map6.png || true
-          sleep 300
-          "$ADB" -s emulator-5554 exec-out screencap -p > map7.png || true
+          # csARM r383b: the blind 5x300s menu-watch (rounds 109/113) burned
+          # 25 minutes on EVERY run even when frames were already streaming -
+          # the main reason a "480s capture window" probe took hours.  Poll
+          # every 30s instead: same map3..map7 milestones and the same 1500s
+          # hard cap for the slow/no-frame case, but break as soon as the
+          # render thread posts CSARM_FRAME (0 during black-screen runs, so
+          # no false early exit), settle 120s for the plaque to clear, then
+          # capture the remaining milestones right away.
+          MW_BASE=$SECONDS
+          MW_BROKE=0
+          for MWI in 3 4 5 6 7; do
+            MW_TARGET=$(( MW_BASE + (MWI - 2) * 300 ))
+            while [ $SECONDS -lt $MW_TARGET ]; do
+              sleep 30
+              if "$ADB" -s emulator-5554 logcat -d -t 200 2>/dev/null | grep -qa "CSARM_FRAME"; then
+                echo "menu-watch: frames streaming at t=$((SECONDS - MW_BASE))s, settle 120s, capture"
+                MW_BROKE=1
+                break 2
+              fi
+              kill -0 "$(cat emu.pid)" 2>/dev/null || { MW_BROKE=2; break 2; }
+            done
+            "$ADB" -s emulator-5554 exec-out screencap -p > map$MWI.png || true
+          done
+          if [ "$MW_BROKE" -eq 1 ]; then sleep 120; fi
+          # fill milestones skipped by the early exit so downstream steps and
+          # the visual artifact always see map3..map7.png
+          for MWI in 3 4 5 6 7; do
+            [ -f map$MWI.png ] || { "$ADB" -s emulator-5554 exec-out screencap -p > map$MWI.png || true; }
+          done
           "$ADB" -s emulator-5554 logcat -d > logcat_map.txt || true
           "$ADB" -s emulator-5554 logcat -d -b crash > crash_map.txt || true
           # csARM round 109: PRESENT fps metric from the FrameBufferAndroid
