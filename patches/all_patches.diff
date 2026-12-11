@@ -6648,10 +6648,8 @@ diff -ruN a/soundemittersystem/soundemittersystembase.cpp b/soundemittersystem/s
 
 diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
 --- a/vpklib/packedstore.cpp	2026-08-10 03:28:37.000000000 +0000
-+++ b/vpklib/packedstore.cpp	2026-12-10 20:30:00.000000000 +0000
-@@ -1071,12 +1071,31 @@
- }
- 
++++ b/vpklib/packedstore.cpp	2026-12-11 15:00:00.000000000 +0000
+@@ -1073,10 +1073,32 @@
  // Reread the bad cache line - takes the fHandle lock
 +extern "C" void Warning( const char *pMsg, ... );
  void CPackedStoreReadCache::RereadBadCacheLine( CachedVPKRead_t &cachedVPKRead )
@@ -6663,11 +6661,14 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
 +	 * every time; retrying every bad cache line after every ReadData turned
 +	 * thousands of missing-texture lines into a quadratic NULL-read storm
 +	 * (95.25M reads in run 381).  The data is unavailable anyway: drop the
-+	 * line instead of rereading it. */
++	 * line instead of rereading it.  Clearing the MD5 handle is required:
++	 * RecheckBadCacheLine would otherwise wait on the handle of the already
++	 * consumed first request (released by the tracker -> SEGV, run 382). */
 +	if ( fHandle.m_hFileHandle == FILESYSTEM_INVALID_HANDLE )
 +	{
 +		free( cachedVPKRead.m_pubBuffer );
 +		cachedVPKRead.m_pubBuffer = NULL;
++		cachedVPKRead.m_hMD5RequestHandle = 0;
 +		static bool s_bWarnedUnstagedChunk = false;
 +		if ( !s_bWarnedUnstagedChunk )
 +		{
@@ -6680,4 +6681,23 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  	fHandle.m_Mutex.Lock();
  	ReadCacheLine( fHandle, cachedVPKRead, nRead );
  	fHandle.m_Mutex.Unlock();
+ }
+@@ -1084,16 +1106,17 @@
+ // Recheck the MD5 of the cache line - takes the cache lock
+ void CPackedStoreReadCache::RecheckBadCacheLine( CachedVPKRead_t &cachedVPKRead )
+ {
+ 	m_rwlock.LockForWrite();
+ 	ChunkHashFraction_t chunkHashFraction;
+ 	m_pPackedStore->FindFileHashFraction( cachedVPKRead.m_nPackFileNumber, cachedVPKRead.m_nFileFraction, chunkHashFraction );
+ 
+ 	MD5Value_t md5ValueSecondTry;
+-	m_pFileTracker->BlockUntilMD5RequestComplete( cachedVPKRead.m_hMD5RequestHandle, &md5ValueSecondTry );
++	if ( cachedVPKRead.m_hMD5RequestHandle )
++		m_pFileTracker->BlockUntilMD5RequestComplete( cachedVPKRead.m_hMD5RequestHandle, &md5ValueSecondTry );
+ 	cachedVPKRead.m_hMD5RequestHandle = 0;
+ 	CheckMd5Result( cachedVPKRead, md5ValueSecondTry );
+ 	cachedVPKRead.m_pubBuffer = NULL;
+ 	// m_listCachedVPKReadsFailed contains all the data about failed reads - for error or OGS reporting
+ 	m_listCachedVPKReadsFailed.AddToTail( cachedVPKRead );
+ 	m_rwlock.UnlockWrite();
  }
