@@ -6598,58 +6598,12 @@ diff -ruN a/filesystem/basefilesystem.cpp b/filesystem/basefilesystem.cpp
 
 diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
 --- a/vpklib/packedstore.cpp	2026-08-10 03:28:37.000000000 +0000
-+++ b/vpklib/packedstore.cpp	2026-12-09 16:30:00.000000000 +0000
-@@ -1494,7 +1494,21 @@
- #else
- 		m_FileHandles[nFileHandleIdx].m_hFileHandle = m_pFileSystem->Open( pszDataFileName, "rb" );
- 		if ( m_FileHandles[nFileHandleIdx].m_hFileHandle != FILESYSTEM_INVALID_HANDLE )
- 		{
- 			m_FileHandles[nFileHandleIdx].m_nFileNumber = nFileNumber;
-+			void csarm_log_path( const char *what, const char *path, int num );
-+			static bool s_bChunkOkLogged = false;
-+			if ( !s_bChunkOkLogged )
-+			{
-+				s_bChunkOkLogged = true;
-+				csarm_log_path( "chunkok", pszDataFileName, nFileNumber );
-+			}
- 		}
-+		else
-+		{
-+			void csarm_log_path( const char *what, const char *path, int num );
-+			static int s_nChunkFailSpam = 0;
-+			if ( s_nChunkFailSpam++ < 10 || ( s_nChunkFailSpam % 100000 ) == 0 )
-+				csarm_log_path( "chunkfail", pszDataFileName, nFileNumber );
-+		}
- #endif
-
-diff -ruN a/soundemittersystem/soundemittersystembase.cpp b/soundemittersystem/soundemittersystembase.cpp
---- a/soundemittersystem/soundemittersystembase.cpp	2026-08-10 03:28:37.000000000 +0000
-+++ b/soundemittersystem/soundemittersystembase.cpp	2026-12-10 19:00:00.000000000 +0000
-@@ -235,6 +235,19 @@
- 	{
- 		AccumulateFileNameAndTimestampIntoChecksum( &crc, MANIFEST_FILE );
++++ b/vpklib/packedstore.cpp	2026-12-12 00:30:00.000000000 +0000
+--- a/vpklib/packedstore.cpp
++++ b/vpklib/packedstore.cpp
+@@ -1071,11 +1071,33 @@ bool CPackedStoreReadCache::BCanSatisfyFromReadCacheInternal( uint8 *pOutData, C
+ }
  
- 		for ( KeyValues *sub = manifest->GetFirstSubKey(); sub != NULL; sub = sub->GetNextKey() )
- 		{
-+			/* csARM r380: run 379 - LoadGameSoundManifest reads every entry of
-+			 * scripts/game_sounds_manifest.txt; the music scripts live in
-+			 * pak01_184/185/195 which are not staged on the phone, and each
-+			 * missing script triggered a PackedStore NULL-handle storm
-+			 * (96.15M reads in the map probe).  Skip them; the full dump
-+			 * names every entry so a verdict can extend the filter. */
-+			Warning( "CSARM r380: sound manifest entry '%s' = '%s'\n",
-+				sub->GetName(), sub->GetString() );
-+			if ( Q_stristr( sub->GetString(), "music" ) )
-+			{
-+				Warning( "CSARM r380: skipping music sound script '%s'\n", sub->GetString() );
-+				continue;
-+			}
- 			if ( !Q_stricmp( sub->GetName(), "precache_file" ) )
-
-diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
---- a/vpklib/packedstore.cpp	2026-08-10 03:28:37.000000000 +0000
-+++ b/vpklib/packedstore.cpp	2026-12-11 15:00:00.000000000 +0000
-@@ -1073,10 +1073,32 @@
  // Reread the bad cache line - takes the fHandle lock
 +extern "C" void Warning( const char *pMsg, ... );
  void CPackedStoreReadCache::RereadBadCacheLine( CachedVPKRead_t &cachedVPKRead )
@@ -6681,13 +6635,7 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  	fHandle.m_Mutex.Lock();
  	ReadCacheLine( fHandle, cachedVPKRead, nRead );
  	fHandle.m_Mutex.Unlock();
- }
-@@ -1084,16 +1106,17 @@
- // Recheck the MD5 of the cache line - takes the cache lock
- void CPackedStoreReadCache::RecheckBadCacheLine( CachedVPKRead_t &cachedVPKRead )
- {
- 	m_rwlock.LockForWrite();
- 	ChunkHashFraction_t chunkHashFraction;
+@@ -1089,7 +1111,8 @@ void CPackedStoreReadCache::RecheckBadCacheLine( CachedVPKRead_t &cachedVPKRead
  	m_pPackedStore->FindFileHashFraction( cachedVPKRead.m_nPackFileNumber, cachedVPKRead.m_nFileFraction, chunkHashFraction );
  
  	MD5Value_t md5ValueSecondTry;
@@ -6697,36 +6645,8 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  	cachedVPKRead.m_hMD5RequestHandle = 0;
  	CheckMd5Result( cachedVPKRead, md5ValueSecondTry );
  	cachedVPKRead.m_pubBuffer = NULL;
- 	// m_listCachedVPKReadsFailed contains all the data about failed reads - for error or OGS reporting
- 	m_listCachedVPKReadsFailed.AddToTail( cachedVPKRead );
- 	m_rwlock.UnlockWrite();
- }
-
-diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
---- a/vpklib/packedstore.cpp	2026-08-10 03:28:37.000000000 +0000
-+++ b/vpklib/packedstore.cpp	2026-12-11 21:00:00.000000000 +0000
-@@ -1462,3 +1462,7 @@
- 	GetDataFileName( pchFileNameOut, cchFileNameOut, handle.m_nFileNumber );
- }
- 
-+/* csARM r384: bounded record of chunks whose Open failed (not staged in
-+ * the phone APK).  Lets ReadData fast-fail instead of re-attempting fopen
-+ * on every cache miss (29M misses in run 383). */
-+static bool s_bCsarmChunkOpenFailed[256];
-@@ -1499,8 +1499,12 @@
- 		}
- 		else
- 		{
-+			/* csARM r384: remember the failure so ReadData fast-fails without
-+			 * re-attempting fopen on every miss (29M misses in run 383). */
-+			if ( nFileNumber >= 0 && nFileNumber < 256 )
-+				s_bCsarmChunkOpenFailed[ nFileNumber ] = true;
- 			void csarm_log_path( const char *what, const char *path, int num );
- 			static int s_nChunkFailSpam = 0;
- 			if ( s_nChunkFailSpam++ < 10 || ( s_nChunkFailSpam % 100000 ) == 0 )
- 				csarm_log_path( "chunkfail", pszDataFileName, nFileNumber );
- 		}
-@@ -1213,5 +1213,13 @@
+@@ -1212,6 +1235,14 @@ int CPackedStore::ReadData( CPackedStoreFileHandle &handle, void *pOutData, int
+ 		// satisfy remaining bytes from file
  		if ( nNumBytes > 0 )
  		{
 +			/* csARM r384: unstaged chunk - fast-fail the read instead of
@@ -6740,3 +6660,46 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  			FileHandleTracker_t &fHandle = GetFileHandle( handle.m_nFileNumber );
  			int nDesiredPos = handle.m_nFileOffset + handle.m_nCurrentFileOffset - handle.m_nMetaDataSize;
  			int nRead;
+@@ -1454,6 +1485,10 @@ bool CPackedStore::FindFileHashFraction( int nPackFileNumber, int nFileFraction,
+ 		return false;
+ 	}
+ 	fileHashFraction = m_vecChunkHashFraction[idx];
++/* csARM r384: bounded record of chunks whose Open failed (not staged in
++ * the phone APK).  Lets ReadData fast-fail instead of re-attempting fopen
++ * on every cache miss (29M misses in run 383). */
++static bool s_bCsarmChunkOpenFailed[256];
+ 	return true;
+ }
+ 
+@@ -1488,6 +1523,10 @@ FileHandleTracker_t & CPackedStore::GetFileHandle( int nFileNumber )
+ 						NULL);                 // no attr. template
+ 			
+ 		if ( m_FileHandles[nFileHandleIdx].m_hFileHandle != INVALID_HANDLE_VALUE )
++			/* csARM r384: remember the failure so ReadData fast-fails without
++			 * re-attempting fopen on every miss (29M misses in run 383). */
++			if ( nFileNumber >= 0 && nFileNumber < 256 )
++				s_bCsarmChunkOpenFailed[ nFileNumber ] = true;
+ 		{
+ 			m_FileHandles[nFileHandleIdx].m_nFileNumber = nFileNumber;
+ 		}
+@@ -1496,6 +1535,20 @@ FileHandleTracker_t & CPackedStore::GetFileHandle( int nFileNumber )
+ 		if ( m_FileHandles[nFileHandleIdx].m_hFileHandle != FILESYSTEM_INVALID_HANDLE )
+ 		{
+ 			m_FileHandles[nFileHandleIdx].m_nFileNumber = nFileNumber;
++			void csarm_log_path( const char *what, const char *path, int num );
++			static bool s_bChunkOkLogged = false;
++			if ( !s_bChunkOkLogged )
++			{
++				s_bChunkOkLogged = true;
++				csarm_log_path( "chunkok", pszDataFileName, nFileNumber );
++			}
++		}
++		else
++		{
++			void csarm_log_path( const char *what, const char *path, int num );
++			static int s_nChunkFailSpam = 0;
++			if ( s_nChunkFailSpam++ < 10 || ( s_nChunkFailSpam % 100000 ) == 0 )
++				csarm_log_path( "chunkfail", pszDataFileName, nFileNumber );
+ 		}
+ #endif
+ 		return m_FileHandles[nFileHandleIdx];
