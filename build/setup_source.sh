@@ -148,6 +148,16 @@ else
   # hunk whose context touches line 1 and the failure is opaque.  Force the
   # checkout, VERIFY pristine-ness, and fall back to a fresh sparse re-clone
   # instead of a confusing "patch does not apply" cascade.
+  # csARM r384b: a cache-restored clone can sit on ANY mirror revision (the
+  # checkout to $PINNED_SHA happens only inside do_clone), so the diff may
+  # be applied against a tree whose line numbers drifted from the revision
+  # the hunks were built for (run 384: packedstore.cpp:1462 "does not apply"
+  # while the same diff applies cleanly to the pin).  Force the pinned
+  # revision here — blobs are fetched lazily by the partial clone.
+  git checkout -q -f "$PINNED_SHA" 2>/dev/null || {
+    echo "pin checkout failed -> fresh re-clone"
+    do_clone
+  }
   git checkout -q -f -- . || git checkout -q -f HEAD -- . || true
   git clean -fdq -e thirdparty
   if [ -n "$(git status --porcelain --untracked-files=no 2>/dev/null)" ]; then
