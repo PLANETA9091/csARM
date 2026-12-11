@@ -6645,3 +6645,39 @@ diff -ruN a/soundemittersystem/soundemittersystembase.cpp b/soundemittersystem/s
 +				continue;
 +			}
  			if ( !Q_stricmp( sub->GetName(), "precache_file" ) )
+
+diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
+--- a/vpklib/packedstore.cpp	2026-08-10 03:28:37.000000000 +0000
++++ b/vpklib/packedstore.cpp	2026-12-10 20:30:00.000000000 +0000
+@@ -1071,12 +1071,31 @@
+ }
+ 
+ // Reread the bad cache line - takes the fHandle lock
++extern "C" void Warning( const char *pMsg, ... );
+ void CPackedStoreReadCache::RereadBadCacheLine( CachedVPKRead_t &cachedVPKRead )
+ {
+ 	int nRead = cachedVPKRead.m_cubBuffer;
+ 	cachedVPKRead.m_pubBuffer = (uint8 *)malloc( k_cubCacheBufferSize );
+ 	FileHandleTracker_t &fHandle = m_pPackedStore->GetFileHandle( cachedVPKRead.m_nPackFileNumber );
++	/* csARM r382: the chunk file is not staged on the phone, so Open fails
++	 * every time; retrying every bad cache line after every ReadData turned
++	 * thousands of missing-texture lines into a quadratic NULL-read storm
++	 * (95.25M reads in run 381).  The data is unavailable anyway: drop the
++	 * line instead of rereading it. */
++	if ( fHandle.m_hFileHandle == FILESYSTEM_INVALID_HANDLE )
++	{
++		free( cachedVPKRead.m_pubBuffer );
++		cachedVPKRead.m_pubBuffer = NULL;
++		static bool s_bWarnedUnstagedChunk = false;
++		if ( !s_bWarnedUnstagedChunk )
++		{
++			s_bWarnedUnstagedChunk = true;
++			Warning( "CSARM r382: unstaged chunk #%d, dropping bad-cache-line rereads\n",
++				cachedVPKRead.m_nPackFileNumber );
++		}
++		return;
++	}
+ 	fHandle.m_Mutex.Lock();
+ 	ReadCacheLine( fHandle, cachedVPKRead, nRead );
+ 	fHandle.m_Mutex.Unlock();
+ }
