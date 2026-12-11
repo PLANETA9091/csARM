@@ -6598,10 +6598,21 @@ diff -ruN a/filesystem/basefilesystem.cpp b/filesystem/basefilesystem.cpp
 
 diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
 --- a/vpklib/packedstore.cpp	2026-08-10 03:28:37.000000000 +0000
-+++ b/vpklib/packedstore.cpp	2026-12-12 00:30:00.000000000 +0000
++++ b/vpklib/packedstore.cpp	2026-12-12 00:50:00.000000000 +0000
 --- a/vpklib/packedstore.cpp
 +++ b/vpklib/packedstore.cpp
-@@ -1071,11 +1071,33 @@ bool CPackedStoreReadCache::BCanSatisfyFromReadCacheInternal( uint8 *pOutData, C
+@@ -986,6 +986,10 @@ int CPackedStoreReadCache::FindBufferToUse()
+ 
+ 
+ // manage the cache
++/* csARM r384: bounded record of chunks whose Open failed (not staged in
++ * the phone APK).  Lets ReadData fast-fail instead of re-attempting fopen
++ * on every cache miss (29M misses in run 383). */
++static bool s_bCsarmChunkOpenFailed[256];
+ bool CPackedStoreReadCache::BCanSatisfyFromReadCacheInternal( uint8 *pOutData, CPackedStoreFileHandle &handle, FileHandleTracker_t &fHandle, int nDesiredPos, int nNumBytes, int &nRead )
+ {
+ 	bool bSuccess = false;
+@@ -1071,11 +1075,33 @@ bool CPackedStoreReadCache::BCanSatisfyFromReadCacheInternal( uint8 *pOutData, C
  }
  
  // Reread the bad cache line - takes the fHandle lock
@@ -6635,7 +6646,7 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  	fHandle.m_Mutex.Lock();
  	ReadCacheLine( fHandle, cachedVPKRead, nRead );
  	fHandle.m_Mutex.Unlock();
-@@ -1089,7 +1111,8 @@ void CPackedStoreReadCache::RecheckBadCacheLine( CachedVPKRead_t &cachedVPKRead
+@@ -1089,7 +1115,8 @@ void CPackedStoreReadCache::RecheckBadCacheLine( CachedVPKRead_t &cachedVPKRead
  	m_pPackedStore->FindFileHashFraction( cachedVPKRead.m_nPackFileNumber, cachedVPKRead.m_nFileFraction, chunkHashFraction );
  
  	MD5Value_t md5ValueSecondTry;
@@ -6645,7 +6656,7 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  	cachedVPKRead.m_hMD5RequestHandle = 0;
  	CheckMd5Result( cachedVPKRead, md5ValueSecondTry );
  	cachedVPKRead.m_pubBuffer = NULL;
-@@ -1212,6 +1235,14 @@ int CPackedStore::ReadData( CPackedStoreFileHandle &handle, void *pOutData, int
+@@ -1212,6 +1239,14 @@ int CPackedStore::ReadData( CPackedStoreFileHandle &handle, void *pOutData, int
  		// satisfy remaining bytes from file
  		if ( nNumBytes > 0 )
  		{
@@ -6660,17 +6671,6 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  			FileHandleTracker_t &fHandle = GetFileHandle( handle.m_nFileNumber );
  			int nDesiredPos = handle.m_nFileOffset + handle.m_nCurrentFileOffset - handle.m_nMetaDataSize;
  			int nRead;
-@@ -1454,6 +1485,10 @@ bool CPackedStore::FindFileHashFraction( int nPackFileNumber, int nFileFraction,
- 		return false;
- 	}
- 	fileHashFraction = m_vecChunkHashFraction[idx];
-+/* csARM r384: bounded record of chunks whose Open failed (not staged in
-+ * the phone APK).  Lets ReadData fast-fail instead of re-attempting fopen
-+ * on every cache miss (29M misses in run 383). */
-+static bool s_bCsarmChunkOpenFailed[256];
- 	return true;
- }
- 
 @@ -1488,6 +1523,10 @@ FileHandleTracker_t & CPackedStore::GetFileHandle( int nFileNumber )
  						NULL);                 // no attr. template
  			
