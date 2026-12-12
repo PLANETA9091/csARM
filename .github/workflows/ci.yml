@@ -1492,6 +1492,13 @@ jobs:
               # asked for in run 392 but got zero-filled (their chunks stay
               # unstaged); loose files override pak01 entries in Source.
               python3 scripts/extract_loose_patch.py "$SRC" "$PUSH" || echo "::warning::loose patch pack failed (continuing)"
+              # csARM r384n: the dir VPK entry SHADOWS the loose file (run 394:
+              # files on device per ls/md5, engine still fails on exactly the
+              # paths present in pak01_dir.vpk).  Rebuild pak01_dir.vpk keeping
+              # only in-dir/staged-chunk entries; everything else falls back to
+              # loose files or clean error materials instead of zero-filled
+              # garbage ('unserializing VTF' / 'Not a RIFF File' gone).
+              python3 scripts/strip_unstaged_vpk.py "$SRC/cstrike/pak01_dir.vpk" /tmp/depot_list.txt "$PUSH/cstrike/pak01_dir.vpk" || echo "::warning::dir strip failed (continuing with unstripped dir)"
               [ -f "$SRC/cstrike/gameinfo.txt" ] && cp "$SRC/cstrike/gameinfo.txt" "$PUSH/cstrike/" || true
               [ -f "$SRC/cstrike/steam.inf" ] && cp "$SRC/cstrike/steam.inf" "$PUSH/cstrike/" || true
               echo "filtered depot: $(du -sh "$PUSH" | cut -f1)"
@@ -1824,7 +1831,7 @@ jobs:
           # load were invisible outside the emulator; the file is pulled in
           # step 5b and printed with the verdict.
           +con_logfile console.log
-          +sv_lan 1 +sv_cheats 1 +mat_fullbright 1 +map $MAP
+          +sv_lan 1 +sv_cheats 1 +mat_fullbright 1 +mat_fullbright +map $MAP
           EOF
           sed -i 's/^          //' /tmp/csarm_probe.args
           "$ADB" -s emulator-5554 push /tmp/csarm_probe.args /data/local/tmp/csarm_probe.args
