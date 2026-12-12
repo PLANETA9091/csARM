@@ -798,8 +798,8 @@ diff -ruN a/game/server/ai_movesolver.cpp b/game/server/ai_movesolver.cpp
 --- a/game/server/ai_movesolver.cpp	2026-08-10 03:28:37.000000000 +0000
 +++ b/game/server/ai_movesolver.cpp	2026-11-02 19:22:40.764854264 +0000
 @@ -1,4 +1,4 @@
--//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
-+//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
+-//========= Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ============//
++//========= Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ============//
  //
  // Purpose:
  //
@@ -818,8 +818,8 @@ diff -ruN a/game/server/entitylist.h b/game/server/entitylist.h
 --- a/game/server/entitylist.h	2026-08-10 03:28:37.000000000 +0000
 +++ b/game/server/entitylist.h	2026-11-02 19:22:40.764854264 +0000
 @@ -1,4 +1,4 @@
--//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
-+//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
+-//========= Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ============//
++//========= Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ============//
  //
  // Purpose: 
  //
@@ -899,8 +899,8 @@ diff -ruN a/game/shared/baseviewmodel_shared.h b/game/shared/baseviewmodel_share
 --- a/game/shared/baseviewmodel_shared.h	2026-08-10 03:28:37.000000000 +0000
 +++ b/game/shared/baseviewmodel_shared.h	2026-11-02 19:22:40.764854264 +0000
 @@ -1,4 +1,4 @@
--//===== Copyright © 1996-2005, Valve Corporation, All rights reserved. ======//
-+//===== Copyright © 1996-2005, Valve Corporation, All rights reserved. ======//
+-//===== Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ======//
++//===== Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ======//
  //
  // Purpose: 
  //
@@ -940,8 +940,8 @@ diff -ruN a/game/shared/sharedvar.h b/game/shared/sharedvar.h
 --- a/game/shared/sharedvar.h	2026-08-10 03:28:37.000000000 +0000
 +++ b/game/shared/sharedvar.h	2026-11-02 19:22:40.764854264 +0000
 @@ -1,4 +1,4 @@
--//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
-+//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
+-//========= Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ============//
++//========= Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ============//
  //
  // Purpose: 
  //
@@ -1052,8 +1052,8 @@ diff -ruN a/game/shared/util_shared.h b/game/shared/util_shared.h
 --- a/game/shared/util_shared.h	2026-08-10 03:28:37.000000000 +0000
 +++ b/game/shared/util_shared.h	2026-11-02 19:22:40.764854264 +0000
 @@ -1,4 +1,4 @@
--//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
-+//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
+-//========= Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ============//
++//========= Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ============//
  //
  // Purpose: Shared util code between client and server.
  //
@@ -1082,7 +1082,7 @@ diff -ruN a/game/shared/util_shared.h b/game/shared/util_shared.h
  	IServerUnknown *pUnk = (IServerUnknown*)pHandleEntity;
  	return pUnk->GetBaseEntity();
 +#else
-+	return NULL;  // csARM: utility builds (soundemittersystem etc.) â no entity translation
++	return NULL;  // csARM: utility builds (soundemittersystem etc.) Ã¢ÂÂ no entity translation
  #endif
  }
  
@@ -1100,7 +1100,7 @@ diff -ruN a/game/shared/util_shared.h b/game/shared/util_shared.h
  	Assert( !pUnk || pUnk->GetBaseEntity() );
  	return pUnk->GetBaseEntity();
 +#else
-+	return NULL;  // csARM: utility builds â no entity translation
++	return NULL;  // csARM: utility builds Ã¢ÂÂ no entity translation
  #endif
  }
  
@@ -1496,8 +1496,8 @@ diff -ruN a/public/basehandle.h b/public/basehandle.h
 --- a/public/basehandle.h	2026-08-10 03:28:37.000000000 +0000
 +++ b/public/basehandle.h	2026-11-02 19:22:40.764854264 +0000
 @@ -1,4 +1,4 @@
--//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
-+//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
+-//========= Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ============//
++//========= Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ============//
  //
  // Purpose: 
  //
@@ -1867,8 +1867,8 @@ diff -ruN a/public/gcsdk/msgprotobuf.h b/public/gcsdk/msgprotobuf.h
 --- a/public/gcsdk/msgprotobuf.h	2026-08-10 03:28:37.000000000 +0000
 +++ b/public/gcsdk/msgprotobuf.h	2026-11-02 19:22:40.765854264 +0000
 @@ -1,4 +1,4 @@
--//====== Copyright © 1996-2004, Valve Corporation, All rights reserved. =======
-+//====== Copyright © 1996-2004, Valve Corporation, All rights reserved. =======
+-//====== Copyright Â© 1996-2004, Valve Corporation, All rights reserved. =======
++//====== Copyright Â© 1996-2004, Valve Corporation, All rights reserved. =======
  //
  // Purpose: 
  //
@@ -1921,8 +1921,8 @@ diff -ruN a/public/mathlib/math_pfns.h b/public/mathlib/math_pfns.h
 --- a/public/mathlib/math_pfns.h	2026-08-10 03:28:37.000000000 +0000
 +++ b/public/mathlib/math_pfns.h	2026-11-02 19:22:40.765854264 +0000
 @@ -1,4 +1,4 @@
--//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
-+//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
+-//========= Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ============//
++//========= Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ============//
  //
  // Purpose: 
  //
@@ -2017,8 +2017,8 @@ diff -ruN a/public/mathlib/mathlib.h b/public/mathlib/mathlib.h
  // Fast compare
  // maxUlps is the maximum error in terms of Units in the Last Place. This 
  // specifies how big an error we are willing to accept in terms of the value
--// of the least significant digit of the floating point numbers 
-+// of the least significant digit of the floating point numbers 
+-// of the least significant digit of the floating point numberÂs 
++// of the least significant digit of the floating point numberÂs 
  // representation. maxUlps can also be interpreted in terms of how many 
  // representable floats we are willing to accept between A and B. 
  // This function will allow maxUlps-1 floats between A and B.
@@ -2512,8 +2512,8 @@ diff -ruN a/public/tier1/byteswap.h b/public/tier1/byteswap.h
 --- a/public/tier1/byteswap.h	2026-08-10 03:28:37.000000000 +0000
 +++ b/public/tier1/byteswap.h	2026-11-02 19:22:40.765854264 +0000
 @@ -1,4 +1,4 @@
--//========= Copyright © 1996-2006, Valve LLC, All rights reserved. ============
-+//========= Copyright © 1996-2006, Valve LLC, All rights reserved. ============
+-//========= Copyright Â© 1996-2006, Valve LLC, All rights reserved. ============
++//========= Copyright Â© 1996-2006, Valve LLC, All rights reserved. ============
  //
  // Purpose: Low level byte swapping routines.
  //
@@ -2538,8 +2538,8 @@ diff -ruN a/public/tier1/tokenset.h b/public/tier1/tokenset.h
 --- a/public/tier1/tokenset.h	2026-08-10 03:28:37.000000000 +0000
 +++ b/public/tier1/tokenset.h	2026-11-02 19:22:40.765854264 +0000
 @@ -1,4 +1,4 @@
--//========= Copyright © 2008, Valve Corporation, All rights reserved. ============//
-+//========= Copyright © 2008, Valve Corporation, All rights reserved. ============//
+-//========= Copyright Â© 2008, Valve Corporation, All rights reserved. ============//
++//========= Copyright Â© 2008, Valve Corporation, All rights reserved. ============//
  
  #ifndef __TOKENSET_H
  #define __TOKENSET_H
@@ -2602,7 +2602,7 @@ diff -ruN a/thirdparty/protobuf-2.5.0/src/google/protobuf/descriptor.cc b/thirdp
 -  GOOGLE_CHECK(generated_database_->Add(encoded_file_descriptor, size));
 +  // csARM: one shared libprotobuf.so serves every module; each module's
 +  // generated AddDescriptors() re-registers the same files.  Valve's
-+  // per-DLL static protobuf never saw this Ã¢ÂÂ re-registration is a no-op.
++  // per-DLL static protobuf never saw this ÃÂ¢ÃÂÃÂ re-registration is a no-op.
 +  if ( !generated_database_->Add( encoded_file_descriptor, size ) )
 +  {
 +    return;
@@ -2667,7 +2667,7 @@ diff -ruN a/thirdparty/protobuf-2.5.0/src/google/protobuf/message.cc b/thirdpart
    mutex_.AssertHeld();
 -  if (!InsertIfNotPresent(&type_map_, descriptor, prototype)) {
 -    GOOGLE_LOG(DFATAL) << "Type is already registered: " << descriptor->full_name();
-+  // csARM: see RegisterFile above Ã¢ÂÂ duplicate type registration (shared
++  // csARM: see RegisterFile above ÃÂ¢ÃÂÃÂ duplicate type registration (shared
 +  // libprotobuf.so, NDEBUG not defined so DFATAL == FATAL) must not kill
 +  // the process; first module wins.
 +  if (!InsertIfNotPresent(&type_map_, descriptor, prototype))
@@ -2880,8 +2880,8 @@ diff -ruN a/tier1/processor_detect_linux.cpp b/tier1/processor_detect_linux.cpp
 --- a/tier1/processor_detect_linux.cpp	2026-08-10 03:28:37.000000000 +0000
 +++ b/tier1/processor_detect_linux.cpp	2026-11-02 19:22:40.766854263 +0000
 @@ -1,4 +1,4 @@
--//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
-+//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
+-//========= Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ============//
++//========= Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ============//
  //
  // Purpose: linux dependant ASM code for CPU capability detection
  //
@@ -3037,8 +3037,8 @@ diff -ruN a/utils/common/bsplib.cpp b/utils/common/bsplib.cpp
 --- a/utils/common/bsplib.cpp	2026-08-10 03:28:37.000000000 +0000
 +++ b/utils/common/bsplib.cpp	2026-11-02 19:22:40.766854263 +0000
 @@ -1,4 +1,4 @@
--//===== Copyright © 1996-2005, Valve Corporation, All rights reserved. ======//
-+//===== Copyright © 1996-2005, Valve Corporation, All rights reserved. ======//
+-//===== Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ======//
++//===== Copyright Â© 1996-2005, Valve Corporation, All rights reserved. ======//
  //
  // Purpose: 
  //
@@ -4562,7 +4562,7 @@ index 2d7e0f4..87bab56 100644
 +// csARM round 56b: dlopen/dlsym for the bundled gl4es libGL.so
 +#include <dlfcn.h>
 +#include <string>
-+// csARM round 56d: GLM bring-up diagnostics straight to logcat â the
++// csARM round 56d: GLM bring-up diagnostics straight to logcat Ã¢ÂÂ the
 +// stderr pipe is unreliable past engine init, the spew listener is not
 +// installed during the COpenGLEntryPoints ctor, and these rungs must be
 +// visible in the CI boot log.
@@ -4584,7 +4584,7 @@ index 2d7e0f4..87bab56 100644
 +	// SwiftShader bundle; the APK ships libGL.so in nativeLibraryDir and
 +	// gl4es itself pulls the bundled libEGL/libGLESv2).  Everything gl4es
 +	// does not export falls through to the SDL callback below exactly like
-+	// before.  Run #196: bare dlopen("libGL.so") alone is fragile â try the
++	// before.  Run #196: bare dlopen("libGL.so") alone is fragile Ã¢ÂÂ try the
 +	// absolute path from THIS library's own location as well (dladdr on this
 +	// function = nativeLibraryDir) and log the outcome, otherwise the silent
 +	// GLES fallback leaves EXT-named slots NULL and the gGL-> tails SEGV
@@ -5647,9 +5647,11 @@ diff -ruN a/engine/cmd.cpp b/engine/cmd.cpp
  	ETWMark( args.GetCommandString() );
  
 diff -ruN a/filesystem/basefilesystem.cpp b/filesystem/basefilesystem.cpp
+--- a/filesystem/basefilesystem.cpp	2026-08-10 03:28:37.000000000 +0000
++++ b/filesystem/basefilesystem.cpp	2026-12-12 02:10:00.000000000 +0000
 --- a/filesystem/basefilesystem.cpp
 +++ b/filesystem/basefilesystem.cpp
-@@ -103,6 +103,12 @@
+@@ -103,6 +103,12 @@ static bool IsDvdDevPathString( char const *szPath )
  #define IsDvdDevPathString( x ) false
  #endif
  
@@ -5662,7 +5664,7 @@ diff -ruN a/filesystem/basefilesystem.cpp b/filesystem/basefilesystem.cpp
  // memdbgon must be the last include file in a .cpp file!!!
  #include "tier0/memdbgon.h"
  
-@@ -1290,6 +1296,11 @@
+@@ -1290,6 +1296,11 @@ void CBaseFileSystem::AddVPKFile( char const *pBasename, SearchPathAdd_t addType
  		return;
  	}
  
@@ -5674,7 +5676,7 @@ diff -ruN a/filesystem/basefilesystem.cpp b/filesystem/basefilesystem.cpp
  #ifdef SUPPORT_VPK
  	char nameBuf[MAX_PATH];
  	Q_MakeAbsolutePath( nameBuf, sizeof( nameBuf ), pBasename );
-@@ -2850,6 +2861,10 @@
+@@ -2850,6 +2861,10 @@ bool CBaseFileSystem::IsFileInWritableLocation( const char *pPath ) const
  //-----------------------------------------------------------------------------
  void CBaseFileSystem::AddSearchPath( const char *pPath, const char *pathID, SearchPathAdd_t addType )
  {
@@ -5685,7 +5687,7 @@ diff -ruN a/filesystem/basefilesystem.cpp b/filesystem/basefilesystem.cpp
  	char tempSymlinkBuffer[MAX_PATH];
  	pPath = V_FormatFilenameForSymlinking( tempSymlinkBuffer, pPath );
  
-@@ -2943,6 +2958,7 @@
+@@ -2943,6 +2958,7 @@ void CBaseFileSystem::AddSearchPath( const char *pPath, const char *pathID, Sear
  				{
  					char newVPK[MAX_PATH];
  					sprintf( newVPK, "%s/pak%02d_dir.vpk", szUpdatePath, i );
@@ -5693,14 +5695,117 @@ diff -ruN a/filesystem/basefilesystem.cpp b/filesystem/basefilesystem.cpp
  					// we will fopen to bypass pathing, etc
  					FILE *pstdiofile = fopen( newVPK, "rb" );
  					if ( pstdiofile )
-@@ -2972,6 +2988,7 @@
+@@ -2968,22 +2984,59 @@ void CBaseFileSystem::AddSearchPath( const char *pPath, const char *pathID, Sear
+ 
+ #ifdef SUPPORT_VPK
+ 	// scan for vpk's
++	// csARM round 94: run #250 - the PLATFORM search path is the
++	// RELATIVE "platform"; every probe fopen()s it against an unknown
++	// CWD and fails, so the prefixed probe never runs and
++	// platform_pak01_dir.vpk (524 compiled shaders) never mounts -
++	// grey/black screen after a perfectly good server spawn.
++	// Resolve relative paths against -basedir before scanning.
++	char szScanPath[MAX_PATH];
++	const char *pScanPath = pPath;
++	if ( pPath[0] != '/' && pPath[0] != '\\' )
++	{
++		const char *pBase = CommandLine()->ParmValue( "-basedir" );
++		if ( pBase && pBase[0] )
++			Q_snprintf( szScanPath, sizeof( szScanPath ), "%s/%s", pBase, pPath );
++		else
++			Q_MakeAbsolutePath( szScanPath, sizeof( szScanPath ), pPath );
++		pScanPath = szScanPath;
++		CSARM_FS_LOG( "automount: relative resolved to %s", pScanPath );
++	}
+ 	for( int i = 1 ; i < 99; i++ )
  	{
  		char newVPK[MAX_PATH];
- 		sprintf( newVPK, "%s/pak%02d_dir.vpk", pPath, i );
+-		sprintf( newVPK, "%s/pak%02d_dir.vpk", pPath, i );
++		sprintf( newVPK, "%s/pak%02d_dir.vpk", pScanPath, i );
 +		CSARM_FS_LOG( "automount probe: %s", newVPK );
  		// we will fopen to bypass pathing, etc
  		FILE *pstdiofile = fopen( newVPK, "rb" );
- 		if ( pstdiofile )
+-		if ( pstdiofile )
+-		{
+-			fclose( pstdiofile );
+-			sprintf( newVPK, "%s/pak%02d.vpk", pPath, i );
+-			AddVPKFile( newVPK );
+-		}
+-		else
+-		{
++		if ( !pstdiofile )
++		{
++			// csARM: CS:GO's platform archive is not "pak01_dir.vpk" but
++			// "<dirname>_pak01_dir.vpk" (platform/platform_pak01_dir.vpk holds
++			// the 524 compiled shaders).  The generic scan above never mounted
++			// it, so the PLATFORM search path stayed empty and every stdshader
++			// "failed loading" - a perfectly loaded map with a black screen.
++			// AddVPKFile() strips ".vpk" and "_dir" itself and re-opens
++			// "<base>_dir.vpk", so handing it the dir file is fine.
++			char szDirName[MAX_PATH];
++			V_FileBase( pPath, szDirName, sizeof( szDirName ) );
++			if ( szDirName[0] )
++			{
++				sprintf( newVPK, "%s/%s_pak%02d_dir.vpk", pScanPath, szDirName, i );
++				pstdiofile = fopen( newVPK, "rb" );
++				if ( pstdiofile )
++				{
++					fclose( pstdiofile );
++					CSARM_FS_LOG( "automount prefixed: %s", newVPK );
++					AddVPKFile( newVPK );
++					continue;
++				}
++			}
+ 			break;
+ 		}
++		fclose( pstdiofile );
++			sprintf( newVPK, "%s/pak%02d.vpk", pScanPath, i );
++		AddVPKFile( newVPK );
+ 	}
+ #endif
+ 
+@@ -4616,7 +4669,19 @@ void CBaseFileSystem::Seek( FileHandle_t file, int pos, FileSystemSeek_t whence
+ 	CFileHandle *fh = ( CFileHandle *)file;
+ 	if ( !fh )
+ 	{
+-		FileSystemWarning( FILESYSTEM_WARNING, "Tried to Seek NULL file handle!\n" );
++		void csarm_fs_null_bt( int tag );  // C++ linkage, defined in glue_fs
++		static int s_nNullSeekSpam = 0;
++		++s_nNullSeekSpam;
++		if ( s_nNullSeekSpam == 1000000 )
++		{
++			FileSystemWarning( FILESYSTEM_WARNING, "CSARM r384e: 1M NULL seeks, trapping for tombstone\n" );
++			__builtin_trap();
++		}
++		if ( s_nNullSeekSpam <= 6 || ( s_nNullSeekSpam % 50000 ) == 0 )
++		{
++			FileSystemWarning( FILESYSTEM_WARNING, "CSARM r374: Seek NULL handle #%d\n", s_nNullSeekSpam );
++			csarm_fs_null_bt( 1 );
++		}
+ 		return;
+ 	}
+ 
+@@ -4944,7 +5009,19 @@ int CBaseFileSystem::ReadEx( void *pOutput, int destSize, int size, FileHandle_t
+ 	NoteIO();
+ 	if ( !file )
+ 	{
+-		FileSystemWarning( FILESYSTEM_WARNING, "FS:  Tried to Read NULL file handle!\n" );
++		void csarm_fs_null_bt( int tag );  // C++ linkage, defined in glue_fs
++		static int s_nNullReadSpam = 0;
++		++s_nNullReadSpam;
++		if ( s_nNullReadSpam == 1000000 )
++		{
++			FileSystemWarning( FILESYSTEM_WARNING, "CSARM r384e: 1M NULL reads, trapping for tombstone\n" );
++			__builtin_trap();
++		}
++		if ( s_nNullReadSpam <= 6 || ( s_nNullReadSpam % 50000 ) == 0 )
++		{
++			FileSystemWarning( FILESYSTEM_WARNING, "CSARM r374: Read NULL handle #%d\n", s_nNullReadSpam );
++			csarm_fs_null_bt( 0 );
++		}
+ 		return 0;
+ 	}
+ 	if ( size < 0 )
 diff -ruN a/engine/host_cmd.cpp b/engine/host_cmd.cpp
 --- a/engine/host_cmd.cpp
 +++ b/engine/host_cmd.cpp
@@ -6194,77 +6299,6 @@ diff -ruN a/materialsystem/shaderapidx9/shaderapidx8.cpp b/materialsystem/shader
  		ShaderManager()->SetVertexShaderState_Internal( hvs, 0 );
  		
  		if ( pMesh )
-diff -ruN a/filesystem/basefilesystem.cpp b/filesystem/basefilesystem.cpp
---- a/filesystem/basefilesystem.cpp
-+++ b/filesystem/basefilesystem.cpp
-@@ -2984,23 +2984,59 @@
- 
- #ifdef SUPPORT_VPK
- 	// scan for vpk's
-+	// csARM round 94: run #250 - the PLATFORM search path is the
-+	// RELATIVE "platform"; every probe fopen()s it against an unknown
-+	// CWD and fails, so the prefixed probe never runs and
-+	// platform_pak01_dir.vpk (524 compiled shaders) never mounts -
-+	// grey/black screen after a perfectly good server spawn.
-+	// Resolve relative paths against -basedir before scanning.
-+	char szScanPath[MAX_PATH];
-+	const char *pScanPath = pPath;
-+	if ( pPath[0] != '/' && pPath[0] != '\\' )
-+	{
-+		const char *pBase = CommandLine()->ParmValue( "-basedir" );
-+		if ( pBase && pBase[0] )
-+			Q_snprintf( szScanPath, sizeof( szScanPath ), "%s/%s", pBase, pPath );
-+		else
-+			Q_MakeAbsolutePath( szScanPath, sizeof( szScanPath ), pPath );
-+		pScanPath = szScanPath;
-+		CSARM_FS_LOG( "automount: relative resolved to %s", pScanPath );
-+	}
- 	for( int i = 1 ; i < 99; i++ )
- 	{
- 		char newVPK[MAX_PATH];
--		sprintf( newVPK, "%s/pak%02d_dir.vpk", pPath, i );
-+		sprintf( newVPK, "%s/pak%02d_dir.vpk", pScanPath, i );
- 		CSARM_FS_LOG( "automount probe: %s", newVPK );
- 		// we will fopen to bypass pathing, etc
- 		FILE *pstdiofile = fopen( newVPK, "rb" );
--		if ( pstdiofile )
--		{
--			fclose( pstdiofile );
--			sprintf( newVPK, "%s/pak%02d.vpk", pPath, i );
--			AddVPKFile( newVPK );
--		}
--		else
-+		if ( !pstdiofile )
- 		{
-+			// csARM: CS:GO's platform archive is not "pak01_dir.vpk" but
-+			// "<dirname>_pak01_dir.vpk" (platform/platform_pak01_dir.vpk holds
-+			// the 524 compiled shaders).  The generic scan above never mounted
-+			// it, so the PLATFORM search path stayed empty and every stdshader
-+			// "failed loading" - a perfectly loaded map with a black screen.
-+			// AddVPKFile() strips ".vpk" and "_dir" itself and re-opens
-+			// "<base>_dir.vpk", so handing it the dir file is fine.
-+			char szDirName[MAX_PATH];
-+			V_FileBase( pPath, szDirName, sizeof( szDirName ) );
-+			if ( szDirName[0] )
-+			{
-+				sprintf( newVPK, "%s/%s_pak%02d_dir.vpk", pScanPath, szDirName, i );
-+				pstdiofile = fopen( newVPK, "rb" );
-+				if ( pstdiofile )
-+				{
-+					fclose( pstdiofile );
-+					CSARM_FS_LOG( "automount prefixed: %s", newVPK );
-+					AddVPKFile( newVPK );
-+					continue;
-+				}
-+			}
- 			break;
- 		}
-+		fclose( pstdiofile );
-+			sprintf( newVPK, "%s/pak%02d.vpk", pScanPath, i );
-+		AddVPKFile( newVPK );
- 	}
- #endif
- 
 diff -ruN a/game/client/cstrike15/gameui/vguisystemmoduleloader.cpp b/game/client/cstrike15/gameui/vguisystemmoduleloader.cpp
 --- a/game/client/cstrike15/gameui/vguisystemmoduleloader.cpp
 +++ b/game/client/cstrike15/gameui/vguisystemmoduleloader.cpp
@@ -6558,50 +6592,36 @@ diff -ruN a/datacache/mdlcache.cpp b/datacache/mdlcache.cpp
  				}
  				return NULL;
 
-diff -ruN a/filesystem/basefilesystem.cpp b/filesystem/basefilesystem.cpp
---- a/filesystem/basefilesystem.cpp	2026-08-10 03:28:37.000000000 +0000
-+++ b/filesystem/basefilesystem.cpp	2026-12-08 20:05:00.000000000 +0000
-@@ -4944,7 +4944,14 @@
- 	NoteIO();
- 	if ( !file )
- 	{
--		FileSystemWarning( FILESYSTEM_WARNING, "FS:  Tried to Read NULL file handle!\n" );
--		return 0;
-+		void csarm_fs_null_bt( int tag );  // C++ linkage, defined in glue_fs
-+		static int s_nNullReadSpam = 0;
-+		++s_nNullReadSpam;
-+		if ( s_nNullReadSpam <= 6 || ( s_nNullReadSpam % 50000 ) == 0 )
-+		{
-+			FileSystemWarning( FILESYSTEM_WARNING, "CSARM r374: Read NULL handle #%d\n", s_nNullReadSpam );
-+			csarm_fs_null_bt( 0 );
-+		}
-+		return 0;
- 	}
- 	if ( size < 0 )
-@@ -4616,7 +4616,14 @@
- 	CFileHandle *fh = ( CFileHandle *)file;
- 	if ( !fh )
- 	{
--		FileSystemWarning( FILESYSTEM_WARNING, "Tried to Seek NULL file handle!\n" );
--		return;
-+		void csarm_fs_null_bt( int tag );  // C++ linkage, defined in glue_fs
-+		static int s_nNullSeekSpam = 0;
-+		++s_nNullSeekSpam;
-+		if ( s_nNullSeekSpam <= 6 || ( s_nNullSeekSpam % 50000 ) == 0 )
-+		{
-+			FileSystemWarning( FILESYSTEM_WARNING, "CSARM r374: Seek NULL handle #%d\n", s_nNullSeekSpam );
-+			csarm_fs_null_bt( 1 );
-+		}
-+		return;
- 	}
- 
-
 diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
 --- a/vpklib/packedstore.cpp	2026-08-10 03:28:37.000000000 +0000
-+++ b/vpklib/packedstore.cpp	2026-12-12 00:50:00.000000000 +0000
++++ b/vpklib/packedstore.cpp	2026-12-12 02:10:00.000000000 +0000
 --- a/vpklib/packedstore.cpp
 +++ b/vpklib/packedstore.cpp
-@@ -986,6 +986,10 @@ int CPackedStoreReadCache::FindBufferToUse()
+@@ -880,6 +880,23 @@ bool CPackedStoreReadCache::BCanSatisfyFromReadCache( uint8 *pOutData, CPackedSt
+ // read a single line into the cache
+ bool CPackedStoreReadCache::ReadCacheLine( FileHandleTracker_t &fHandle, CachedVPKRead_t &cachedVPKRead, int &nRead )
+ {
++	if ( fHandle.m_hFileHandle == FILESYSTEM_INVALID_HANDLE )
++	{
++		/* csARM r384e: unstaged chunk - the Seek/Read/Seek below would go to
++		 * CBaseFileSystem with a NULL handle; every texture/cfg touched by this
++		 * file then pair-counts as r374 NULL spam (157.3M in run 387). */
++		nRead = 0;
++		cachedVPKRead.m_cubBuffer = 0;
++		cachedVPKRead.m_hMD5RequestHandle = 0;
++		static bool s_bWarnedCacheLineUnstaged = false;
++		if ( !s_bWarnedCacheLineUnstaged )
++		{
++			s_bWarnedCacheLineUnstaged = true;
++			extern "C" void Warning( const char *pMsg, ... );
++			Warning( "CSARM r384e: cache-line read for unstaged file #%d dropped\n", fHandle.m_nFileNumber );
++		}
++		return true;
++	}
+ #ifdef IS_WINDOWS_PC
+ 	if ( cachedVPKRead.m_nFileFraction != fHandle.m_nCurOfs )
+ 		SetFilePointer ( fHandle.m_hFileHandle, cachedVPKRead.m_nFileFraction, NULL,  FILE_BEGIN); 
+@@ -986,6 +1003,10 @@ int CPackedStoreReadCache::FindBufferToUse()
  
  
  // manage the cache
@@ -6612,7 +6632,7 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  bool CPackedStoreReadCache::BCanSatisfyFromReadCacheInternal( uint8 *pOutData, CPackedStoreFileHandle &handle, FileHandleTracker_t &fHandle, int nDesiredPos, int nNumBytes, int &nRead )
  {
  	bool bSuccess = false;
-@@ -1071,11 +1075,33 @@ bool CPackedStoreReadCache::BCanSatisfyFromReadCacheInternal( uint8 *pOutData, C
+@@ -1071,11 +1092,33 @@ bool CPackedStoreReadCache::BCanSatisfyFromReadCacheInternal( uint8 *pOutData, C
  }
  
  // Reread the bad cache line - takes the fHandle lock
@@ -6646,7 +6666,7 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  	fHandle.m_Mutex.Lock();
  	ReadCacheLine( fHandle, cachedVPKRead, nRead );
  	fHandle.m_Mutex.Unlock();
-@@ -1089,7 +1115,8 @@ void CPackedStoreReadCache::RecheckBadCacheLine( CachedVPKRead_t &cachedVPKRead
+@@ -1089,7 +1132,8 @@ void CPackedStoreReadCache::RecheckBadCacheLine( CachedVPKRead_t &cachedVPKRead
  	m_pPackedStore->FindFileHashFraction( cachedVPKRead.m_nPackFileNumber, cachedVPKRead.m_nFileFraction, chunkHashFraction );
  
  	MD5Value_t md5ValueSecondTry;
@@ -6656,7 +6676,7 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  	cachedVPKRead.m_hMD5RequestHandle = 0;
  	CheckMd5Result( cachedVPKRead, md5ValueSecondTry );
  	cachedVPKRead.m_pubBuffer = NULL;
-@@ -1212,6 +1239,14 @@ int CPackedStore::ReadData( CPackedStoreFileHandle &handle, void *pOutData, int
+@@ -1212,6 +1256,14 @@ int CPackedStore::ReadData( CPackedStoreFileHandle &handle, void *pOutData, int
  		// satisfy remaining bytes from file
  		if ( nNumBytes > 0 )
  		{
@@ -6671,7 +6691,7 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  			FileHandleTracker_t &fHandle = GetFileHandle( handle.m_nFileNumber );
  			int nDesiredPos = handle.m_nFileOffset + handle.m_nCurrentFileOffset - handle.m_nMetaDataSize;
  			int nRead;
-@@ -1488,6 +1523,10 @@ FileHandleTracker_t & CPackedStore::GetFileHandle( int nFileNumber )
+@@ -1488,6 +1540,10 @@ FileHandleTracker_t & CPackedStore::GetFileHandle( int nFileNumber )
  						NULL);                 // no attr. template
  			
  		if ( m_FileHandles[nFileHandleIdx].m_hFileHandle != INVALID_HANDLE_VALUE )
@@ -6682,7 +6702,7 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  		{
  			m_FileHandles[nFileHandleIdx].m_nFileNumber = nFileNumber;
  		}
-@@ -1496,6 +1535,20 @@ FileHandleTracker_t & CPackedStore::GetFileHandle( int nFileNumber )
+@@ -1496,6 +1552,20 @@ FileHandleTracker_t & CPackedStore::GetFileHandle( int nFileNumber )
  		if ( m_FileHandles[nFileHandleIdx].m_hFileHandle != FILESYSTEM_INVALID_HANDLE )
  		{
  			m_FileHandles[nFileHandleIdx].m_nFileNumber = nFileNumber;
