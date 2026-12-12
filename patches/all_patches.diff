@@ -5648,7 +5648,7 @@ diff -ruN a/engine/cmd.cpp b/engine/cmd.cpp
  
 diff -ruN a/filesystem/basefilesystem.cpp b/filesystem/basefilesystem.cpp
 --- a/filesystem/basefilesystem.cpp	2026-08-10 03:28:37.000000000 +0000
-+++ b/filesystem/basefilesystem.cpp	2026-12-12 02:40:00.000000000 +0000
++++ b/filesystem/basefilesystem.cpp	2026-12-12 03:20:00.000000000 +0000
 --- a/filesystem/basefilesystem.cpp
 +++ b/filesystem/basefilesystem.cpp
 @@ -103,6 +103,12 @@ static bool IsDvdDevPathString( char const *szPath )
@@ -6594,10 +6594,10 @@ diff -ruN a/datacache/mdlcache.cpp b/datacache/mdlcache.cpp
 
 diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
 --- a/vpklib/packedstore.cpp	2026-08-10 03:28:37.000000000 +0000
-+++ b/vpklib/packedstore.cpp	2026-12-12 02:40:00.000000000 +0000
++++ b/vpklib/packedstore.cpp	2026-12-12 03:20:00.000000000 +0000
 --- a/vpklib/packedstore.cpp
 +++ b/vpklib/packedstore.cpp
-@@ -880,6 +880,23 @@ bool CPackedStoreReadCache::BCanSatisfyFromReadCache( uint8 *pOutData, CPackedSt
+@@ -880,6 +880,16 @@ bool CPackedStoreReadCache::BCanSatisfyFromReadCache( uint8 *pOutData, CPackedSt
  // read a single line into the cache
  bool CPackedStoreReadCache::ReadCacheLine( FileHandleTracker_t &fHandle, CachedVPKRead_t &cachedVPKRead, int &nRead )
  {
@@ -6609,19 +6609,12 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
 +		nRead = 0;
 +		cachedVPKRead.m_cubBuffer = 0;
 +		cachedVPKRead.m_hMD5RequestHandle = 0;
-+		static bool s_bWarnedCacheLineUnstaged = false;
-+		if ( !s_bWarnedCacheLineUnstaged )
-+		{
-+			s_bWarnedCacheLineUnstaged = true;
-+			extern "C" void Warning( const char *pMsg, ... );
-+			Warning( "CSARM r384e: cache-line read for unstaged file #%d dropped\n", fHandle.m_nFileNumber );
-+		}
 +		return true;
 +	}
  #ifdef IS_WINDOWS_PC
  	if ( cachedVPKRead.m_nFileFraction != fHandle.m_nCurOfs )
  		SetFilePointer ( fHandle.m_hFileHandle, cachedVPKRead.m_nFileFraction, NULL,  FILE_BEGIN); 
-@@ -986,6 +1003,10 @@ int CPackedStoreReadCache::FindBufferToUse()
+@@ -986,6 +996,10 @@ int CPackedStoreReadCache::FindBufferToUse()
  
  
  // manage the cache
@@ -6632,7 +6625,7 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  bool CPackedStoreReadCache::BCanSatisfyFromReadCacheInternal( uint8 *pOutData, CPackedStoreFileHandle &handle, FileHandleTracker_t &fHandle, int nDesiredPos, int nNumBytes, int &nRead )
  {
  	bool bSuccess = false;
-@@ -1071,11 +1092,33 @@ bool CPackedStoreReadCache::BCanSatisfyFromReadCacheInternal( uint8 *pOutData, C
+@@ -1071,11 +1085,33 @@ bool CPackedStoreReadCache::BCanSatisfyFromReadCacheInternal( uint8 *pOutData, C
  }
  
  // Reread the bad cache line - takes the fHandle lock
@@ -6666,7 +6659,7 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  	fHandle.m_Mutex.Lock();
  	ReadCacheLine( fHandle, cachedVPKRead, nRead );
  	fHandle.m_Mutex.Unlock();
-@@ -1089,7 +1132,8 @@ void CPackedStoreReadCache::RecheckBadCacheLine( CachedVPKRead_t &cachedVPKRead
+@@ -1089,7 +1125,8 @@ void CPackedStoreReadCache::RecheckBadCacheLine( CachedVPKRead_t &cachedVPKRead
  	m_pPackedStore->FindFileHashFraction( cachedVPKRead.m_nPackFileNumber, cachedVPKRead.m_nFileFraction, chunkHashFraction );
  
  	MD5Value_t md5ValueSecondTry;
@@ -6676,7 +6669,7 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  	cachedVPKRead.m_hMD5RequestHandle = 0;
  	CheckMd5Result( cachedVPKRead, md5ValueSecondTry );
  	cachedVPKRead.m_pubBuffer = NULL;
-@@ -1212,6 +1256,14 @@ int CPackedStore::ReadData( CPackedStoreFileHandle &handle, void *pOutData, int
+@@ -1212,6 +1249,14 @@ int CPackedStore::ReadData( CPackedStoreFileHandle &handle, void *pOutData, int
  		// satisfy remaining bytes from file
  		if ( nNumBytes > 0 )
  		{
@@ -6691,7 +6684,7 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  			FileHandleTracker_t &fHandle = GetFileHandle( handle.m_nFileNumber );
  			int nDesiredPos = handle.m_nFileOffset + handle.m_nCurrentFileOffset - handle.m_nMetaDataSize;
  			int nRead;
-@@ -1488,6 +1540,10 @@ FileHandleTracker_t & CPackedStore::GetFileHandle( int nFileNumber )
+@@ -1488,6 +1533,10 @@ FileHandleTracker_t & CPackedStore::GetFileHandle( int nFileNumber )
  						NULL);                 // no attr. template
  			
  		if ( m_FileHandles[nFileHandleIdx].m_hFileHandle != INVALID_HANDLE_VALUE )
@@ -6702,7 +6695,7 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  		{
  			m_FileHandles[nFileHandleIdx].m_nFileNumber = nFileNumber;
  		}
-@@ -1496,6 +1552,20 @@ FileHandleTracker_t & CPackedStore::GetFileHandle( int nFileNumber )
+@@ -1496,6 +1545,20 @@ FileHandleTracker_t & CPackedStore::GetFileHandle( int nFileNumber )
  		if ( m_FileHandles[nFileHandleIdx].m_hFileHandle != FILESYSTEM_INVALID_HANDLE )
  		{
  			m_FileHandles[nFileHandleIdx].m_nFileNumber = nFileNumber;
