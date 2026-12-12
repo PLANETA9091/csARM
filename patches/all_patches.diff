@@ -6684,17 +6684,20 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  			FileHandleTracker_t &fHandle = GetFileHandle( handle.m_nFileNumber );
  			int nDesiredPos = handle.m_nFileOffset + handle.m_nCurrentFileOffset - handle.m_nMetaDataSize;
  			int nRead;
-@@ -1233,8 +1278,19 @@ int CPackedStore::ReadData( CPackedStoreFileHandle &handle, void *pOutData, int
+@@ -1233,8 +1278,22 @@
  					SetFilePointer ( fHandle.m_hFileHandle, nDesiredPos, NULL,  FILE_BEGIN); 
  				ReadFile( fHandle.m_hFileHandle, pOutData, nNumBytes, (LPDWORD) &nRead, NULL );
  #else
 +				if ( fHandle.m_hFileHandle == FILESYSTEM_INVALID_HANDLE )
 +				{
-+					/* csARM r384i: unstaged chunk slot without a valid handle -
-+					 * the direct (non-cache) path must return 0 instead of issuing
-+					 * NULL Seek/Read pairs (CRC_File precache storm, run 390). */
-+					nRead = 0;
-+					fHandle.m_nCurOfs = nDesiredPos;
++					/* csARM r384j: unstaged chunk slot without a valid handle.
++					 * Return a zero-filled read of the FULL requested size:
++					 * size-driven loops (CRC_File in precache, bytesLeft -= nRead)
++					 * otherwise spin forever on a 0 return with no I/O - a
++					 * silent CPU spin that froze the host loop after 5 frames
++					 * (run 391; r384i's 0-return hid it from r374 counters). */
++					memset( pOutData, 0, nNumBytes );
++					nRead = nNumBytes;
 +				}
 +				else
 +				{
