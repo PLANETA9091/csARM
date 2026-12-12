@@ -5648,7 +5648,7 @@ diff -ruN a/engine/cmd.cpp b/engine/cmd.cpp
  
 diff -ruN a/filesystem/basefilesystem.cpp b/filesystem/basefilesystem.cpp
 --- a/filesystem/basefilesystem.cpp	2026-08-10 03:28:37.000000000 +0000
-+++ b/filesystem/basefilesystem.cpp	2026-12-12 03:20:00.000000000 +0000
++++ b/filesystem/basefilesystem.cpp	2026-12-12 04:40:00.000000000 +0000
 --- a/filesystem/basefilesystem.cpp
 +++ b/filesystem/basefilesystem.cpp
 @@ -103,6 +103,12 @@ static bool IsDvdDevPathString( char const *szPath )
@@ -5772,9 +5772,9 @@ diff -ruN a/filesystem/basefilesystem.cpp b/filesystem/basefilesystem.cpp
 +		void csarm_fs_null_bt( int tag );  // C++ linkage, defined in glue_fs
 +		static int s_nNullSeekSpam = 0;
 +		++s_nNullSeekSpam;
-+		if ( s_nNullSeekSpam == 1000000 )
++		if ( s_nNullSeekSpam == 50000000 )
 +		{
-+			FileSystemWarning( FILESYSTEM_WARNING, "CSARM r384e: 1M NULL seeks, trapping for tombstone\n" );
++			FileSystemWarning( FILESYSTEM_WARNING, "CSARM r384i: 50M NULL seeks, trapping for tombstone\n" );
 +			__builtin_trap();
 +		}
 +		if ( s_nNullSeekSpam <= 6 || ( s_nNullSeekSpam % 50000 ) == 0 )
@@ -5793,9 +5793,9 @@ diff -ruN a/filesystem/basefilesystem.cpp b/filesystem/basefilesystem.cpp
 +		void csarm_fs_null_bt( int tag );  // C++ linkage, defined in glue_fs
 +		static int s_nNullReadSpam = 0;
 +		++s_nNullReadSpam;
-+		if ( s_nNullReadSpam == 1000000 )
++		if ( s_nNullReadSpam == 50000000 )
 +		{
-+			FileSystemWarning( FILESYSTEM_WARNING, "CSARM r384e: 1M NULL reads, trapping for tombstone\n" );
++			FileSystemWarning( FILESYSTEM_WARNING, "CSARM r384i: 50M NULL reads, trapping for tombstone\n" );
 +			__builtin_trap();
 +		}
 +		if ( s_nNullReadSpam <= 6 || ( s_nNullReadSpam % 50000 ) == 0 )
@@ -6594,7 +6594,7 @@ diff -ruN a/datacache/mdlcache.cpp b/datacache/mdlcache.cpp
 
 diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
 --- a/vpklib/packedstore.cpp	2026-08-10 03:28:37.000000000 +0000
-+++ b/vpklib/packedstore.cpp	2026-12-12 03:20:00.000000000 +0000
++++ b/vpklib/packedstore.cpp	2026-12-12 04:40:00.000000000 +0000
 --- a/vpklib/packedstore.cpp
 +++ b/vpklib/packedstore.cpp
 @@ -880,6 +880,16 @@ bool CPackedStoreReadCache::BCanSatisfyFromReadCache( uint8 *pOutData, CPackedSt
@@ -6684,7 +6684,27 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  			FileHandleTracker_t &fHandle = GetFileHandle( handle.m_nFileNumber );
  			int nDesiredPos = handle.m_nFileOffset + handle.m_nCurrentFileOffset - handle.m_nMetaDataSize;
  			int nRead;
-@@ -1488,6 +1533,10 @@ FileHandleTracker_t & CPackedStore::GetFileHandle( int nFileNumber )
+@@ -1233,8 +1278,19 @@ int CPackedStore::ReadData( CPackedStoreFileHandle &handle, void *pOutData, int
+ 					SetFilePointer ( fHandle.m_hFileHandle, nDesiredPos, NULL,  FILE_BEGIN); 
+ 				ReadFile( fHandle.m_hFileHandle, pOutData, nNumBytes, (LPDWORD) &nRead, NULL );
+ #else
++				if ( fHandle.m_hFileHandle == FILESYSTEM_INVALID_HANDLE )
++				{
++					/* csARM r384i: unstaged chunk slot without a valid handle -
++					 * the direct (non-cache) path must return 0 instead of issuing
++					 * NULL Seek/Read pairs (CRC_File precache storm, run 390). */
++					nRead = 0;
++					fHandle.m_nCurOfs = nDesiredPos;
++				}
++				else
++				{
+ 				m_pFileSystem->Seek( fHandle.m_hFileHandle, nDesiredPos, FILESYSTEM_SEEK_HEAD );
+ 				nRead = m_pFileSystem->Read( pOutData, nNumBytes, fHandle.m_hFileHandle );
++				}
+ #endif
+ 				handle.m_nCurrentFileOffset += nRead;
+ 				fHandle.m_nCurOfs = nRead + nDesiredPos;
+@@ -1488,6 +1544,10 @@ FileHandleTracker_t & CPackedStore::GetFileHandle( int nFileNumber )
  						NULL);                 // no attr. template
  			
  		if ( m_FileHandles[nFileHandleIdx].m_hFileHandle != INVALID_HANDLE_VALUE )
@@ -6695,7 +6715,7 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  		{
  			m_FileHandles[nFileHandleIdx].m_nFileNumber = nFileNumber;
  		}
-@@ -1496,6 +1545,20 @@ FileHandleTracker_t & CPackedStore::GetFileHandle( int nFileNumber )
+@@ -1496,6 +1556,20 @@ FileHandleTracker_t & CPackedStore::GetFileHandle( int nFileNumber )
  		if ( m_FileHandles[nFileHandleIdx].m_hFileHandle != FILESYSTEM_INVALID_HANDLE )
  		{
  			m_FileHandles[nFileHandleIdx].m_nFileNumber = nFileNumber;
