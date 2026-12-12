@@ -1498,6 +1498,16 @@ jobs:
               "$ADB" shell "rm -rf /data/data/com.csarm.port/files/cstrike" || true
               "$ADB" shell "mkdir -p /data/data/com.csarm.port/files" || true
               "$ADB" push "$PUSH/cstrike" /data/data/com.csarm.port/files/cstrike
+              # csARM r384m: verify the loose patch pack ON DEVICE - run 393
+              # shipped 55 loose files ('55 written') but the engine still
+              # asked for exactly the SUBFOLDER decals (rock/ rubber/ tile/...
+              # went missing while root-level decals/materials got through).
+              # Print the on-device tree + checksums to separate extraction,
+              # push and lookup failures.
+              "$ADB" shell "ls /data/data/com.csarm.port/files/cstrike/materials/decals/ 2>&1 | head -12" || true
+              "$ADB" shell "ls /data/data/com.csarm.port/files/cstrike/materials/decals/rock/ 2>&1 | head -6" || true
+              "$ADB" shell "ls /data/data/com.csarm.port/files/cstrike/sound/ambient/atmosphere/ 2>&1 | head -8" || true
+              "$ADB" shell "md5sum /data/data/com.csarm.port/files/cstrike/materials/decals/rock/rock01.vtf /data/data/com.csarm.port/files/cstrike/materials/decals/scorch1.vtf /data/data/com.csarm.port/files/cstrike/sound/ambient/misc/wood2.wav 2>&1" || true
               if [ -d "$SRC/platform" ]; then
                 # csARM: the engine resolves the RELATIVE "platform" search
                 # path against -basedir (/data/user/0/com.csarm.port/files) and
@@ -1814,7 +1824,7 @@ jobs:
           # load were invisible outside the emulator; the file is pulled in
           # step 5b and printed with the verdict.
           +con_logfile console.log
-          +sv_lan 1 +mat_fullbright 1 +map $MAP
+          +sv_lan 1 +sv_cheats 1 +mat_fullbright 1 +map $MAP
           EOF
           sed -i 's/^          //' /tmp/csarm_probe.args
           "$ADB" -s emulator-5554 push /tmp/csarm_probe.args /data/local/tmp/csarm_probe.args
