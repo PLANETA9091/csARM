@@ -2029,6 +2029,7 @@ jobs:
           echo "=== map probe: final engine spew (last 25 lines before death) ==="
           grep -a "CSARM_ENG" logcat_map.txt | tail -25 || true
           # --- 5b. engine console log (con_logfile) ------------------------
+          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_glsl.txt 2>/dev/null" > csarm_glsl.txt || true
           "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/cstrike/console.log 2>/dev/null" > engine_console.log || true
           if [ -s engine_console.log ]; then
             echo "=== map probe: engine console.log channel-reset census ==="
