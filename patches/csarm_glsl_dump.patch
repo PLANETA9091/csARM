@@ -1,0 +1,26 @@
+--- a/togl/dxabstract.cpp
++++ b/togl/dxabstract.cpp
+@@ -3924,6 +3924,11 @@
+ 
+ 		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslPixelShaderOptions, nShadowDepthSamplerMask, nExclusiveShadowDepthSampler, nCentroidMask, pDebugLabel );
+ 	CSARM_TOGL( "CPS trans len=%u name=\"%s\" glsl=\"%.72s\"", (unsigned)tempbuf.TellMaxPut(), pShaderName ? pShaderName : "null", tempbuf.Base() ? (const char*)tempbuf.Base() : "" );
++		{ static int csarmDump = 0;
++		  if ( pShaderName && ++csarmDump <= 8 ) {
++			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_glsl.txt", "a" );
++			if ( csarmF ) { fprintf( csarmF, "===PS %s\n%s\n", pShaderName, tempbuf.Base() ? (const char*)tempbuf.Base() : "" ); fclose( csarmF ); }
++		  } }
+ 			
+ 		transbuf.PutString( (char*)tempbuf.Base() );
+ 		transbuf.PutString( "\n\n" );	// whitespace
+@@ -4216,6 +4221,11 @@
+ 		}
+         
+ 	CSARM_TOGL( "CVS trans len=%u name=\"%s\" glsl=\"%.72s\"", (unsigned)tempbuf.TellMaxPut(), pShaderName ? pShaderName : "null", tempbuf.Base() ? (const char*)tempbuf.Base() : "" );
++		{ static int csarmDumpV = 0;
++		  if ( pShaderName && ++csarmDumpV <= 8 ) {
++			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_glsl.txt", "a" );
++			if ( csarmF ) { fprintf( csarmF, "===VS %s\n%s\n", pShaderName, tempbuf.Base() ? (const char*)tempbuf.Base() : "" ); fclose( csarmF ); }
++		  } }
+ 		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslVertexShaderOptions, 0, -1, nCentroidMask, pDebugLabel );
+ 			
+ 		transbuf.PutString( (char*)tempbuf.Base() );
