@@ -2169,6 +2169,7 @@ jobs:
             console_live.txt
             logcat_snap.txt
             host_trace.txt
+            csarm_glsl.txt
           if-no-files-found: ignore
 
   # Job 3: aarch64 math/unit tests under qemu (validates NEON math patches)
