@@ -1831,7 +1831,7 @@ jobs:
           # load were invisible outside the emulator; the file is pulled in
           # step 5b and printed with the verdict.
           +con_logfile console.log
-          +sv_lan 1 +sv_cheats 1 +mat_fullbright 1 +mat_fullbright +map $MAP
+          +sv_lan 1 +sv_cheats 1 +mat_fullbright 1 +map $MAP
           EOF
           sed -i 's/^          //' /tmp/csarm_probe.args
           "$ADB" -s emulator-5554 push /tmp/csarm_probe.args /data/local/tmp/csarm_probe.args
