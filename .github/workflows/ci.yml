@@ -1796,7 +1796,7 @@ jobs:
               echo "::warning::requested map '$MAP_INPUT' not in staged content - falling back to auto-pick"
             fi
           fi
-          [ -n "$MAP" ] || for want in ar_dizzy ar_baggage de_lake de_dust2; do
+          [ -n "$MAP" ] || for want in ar_dizzy ar_baggage de_lake de_mirage de_dust2; do
             echo "$MAPS" | grep -q "/${want}\.bsp" && { MAP=$want; break; }
           done
           [ -n "$MAP" ] || MAP=$(echo "$MAPS" | awk '/bsp$/{print $2}' | sed 's|.*/||;s|\.bsp$||' | sort | head -1)
