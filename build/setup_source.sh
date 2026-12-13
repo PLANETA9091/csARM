@@ -171,6 +171,17 @@ else
   git apply --whitespace=nowarn "$DIFFC" || { echo "PATCH APPLY FAILED"; exit 1; }
 fi
 
+# csARM r384r: dump the full translated GLSL of the first 8 PS/VS to
+# /data/data/com.csarm.port/files/csarm_glsl.txt (run 397: world renders
+# red-only; the logcat CPS trans line truncates at 72 chars).  This patch is
+# generated against the POST-all_patches state of togl/dxabstract.cpp and
+# must apply after it.
+if git apply --whitespace=nowarn --reverse --check "$REPO_DIR/patches/csarm_glsl_dump.patch" 2>/dev/null; then
+  echo "glsl dump patch: already applied"
+else
+  git apply --whitespace=nowarn "$REPO_DIR/patches/csarm_glsl_dump.patch" || { echo "GLSL DUMP PATCH FAILED"; exit 1; }
+fi
+
 echo "Copying extra files..."
 cp -v "$REPO_DIR/patches/extras/gameeventlistener.h" "$SRC/game/shared/gameeventlistener.h"
 cp -v "$REPO_DIR/patches/extras/IVGUI.h" "$SRC/public/vgui/IVGUI.h"
