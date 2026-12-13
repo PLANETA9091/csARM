@@ -5402,15 +5402,11 @@ diff -ruN a/materialsystem/shaderapidx9/vertexshaderdx8.cpp b/materialsystem/sha
  	GL_BATCH_PERF_CALL_TIMER;
  	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
  	HRESULT	result = D3DERR_INVALIDCALL;
-@@ -3871,6 +3923,12 @@ 		}
+@@ -3871,6 +3923,7 @@
+ 		}
  
  		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslPixelShaderOptions, nShadowDepthSamplerMask, nExclusiveShadowDepthSampler, nCentroidMask, pDebugLabel );
 +	CSARM_TOGL( "CPS trans len=%u name=\"%s\" glsl=\"%.72s\"", (unsigned)tempbuf.TellMaxPut(), pShaderName ? pShaderName : "null", tempbuf.Base() ? (const char*)tempbuf.Base() : "" );
-+	{ static int csarmDump = 0;
-+	  if (pShaderName && ++csarmDump <= 8) {
-+		FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_glsl.txt", "a" );
-+		if ( csarmF ) { fprintf( csarmF, "===PS %s\n%s\n", pShaderName, tempbuf.Base() ? (const char*)tempbuf.Base() : "" ); fclose( csarmF ); }
-+	  } }
  			
  		transbuf.PutString( (char*)tempbuf.Base() );
  		transbuf.PutString( "\n\n" );	// whitespace
@@ -5448,15 +5444,11 @@ diff -ruN a/materialsystem/shaderapidx9/vertexshaderdx8.cpp b/materialsystem/sha
  	GL_BATCH_PERF_CALL_TIMER;
  	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
  	HRESULT	result = D3DERR_INVALIDCALL;
-@@ -4156,6 +4215,12 @@ 			glslVertexShaderOptions |= D3DToGL_OptionGenerateBoneUniformBuffer;
+@@ -4156,6 +4215,7 @@
+ 			glslVertexShaderOptions |= D3DToGL_OptionGenerateBoneUniformBuffer;
  		}
          
 +	CSARM_TOGL( "CVS trans len=%u name=\"%s\" glsl=\"%.72s\"", (unsigned)tempbuf.TellMaxPut(), pShaderName ? pShaderName : "null", tempbuf.Base() ? (const char*)tempbuf.Base() : "" );
-+	{ static int csarmDumpV = 0;
-+	  if (pShaderName && ++csarmDumpV <= 8) {
-+		FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_glsl.txt", "a" );
-+		if ( csarmF ) { fprintf( csarmF, "===VS %s\n%s\n", pShaderName, tempbuf.Base() ? (const char*)tempbuf.Base() : "" ); fclose( csarmF ); }
-+	  } }
  		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslVertexShaderOptions, 0, -1, nCentroidMask, pDebugLabel );
  			
  		transbuf.PutString( (char*)tempbuf.Base() );
