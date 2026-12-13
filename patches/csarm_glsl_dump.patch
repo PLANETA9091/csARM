@@ -4,23 +4,47 @@
  
  		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslPixelShaderOptions, nShadowDepthSamplerMask, nExclusiveShadowDepthSampler, nCentroidMask, pDebugLabel );
  	CSARM_TOGL( "CPS trans len=%u name=\"%s\" glsl=\"%.72s\"", (unsigned)tempbuf.TellMaxPut(), pShaderName ? pShaderName : "null", tempbuf.Base() ? (const char*)tempbuf.Base() : "" );
-+		{ static int csarmDump = 0;
-+		  if ( pShaderName && ++csarmDump <= 8 ) {
++		{ static int csarmDumpP = 0;
++		  if ( pShaderName && ++csarmDumpP <= 48 ) {
 +			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_glsl.txt", "a" );
 +			if ( csarmF ) { fprintf( csarmF, "===PS %s\n%s\n", pShaderName, tempbuf.Base() ? (const char*)tempbuf.Base() : "" ); fclose( csarmF ); }
 +		  } }
  			
  		transbuf.PutString( (char*)tempbuf.Base() );
  		transbuf.PutString( "\n\n" );	// whitespace
-@@ -4216,6 +4221,11 @@
- 		}
+@@ -4122,6 +4127,12 @@
+ 
+ HRESULT IDirect3DDevice9::SetPixelShaderConstantFNonInline(UINT StartRegister,CONST float* pConstantData,UINT Vector4fCount)
+ {
++	{ static int csarmConstN = 0;
++	  if ( ( StartRegister == 0 || StartRegister == 1 || StartRegister == 29 || StartRegister == 30 ) && ++csarmConstN <= 64 ) {
++		CSARM_TOGL( "PSC c%u = %.3f %.3f %.3f %.3f n=%d", (unsigned)StartRegister,
++			pConstantData ? pConstantData[0] : -1.f, pConstantData ? pConstantData[1] : -1.f,
++			pConstantData ? pConstantData[2] : -1.f, pConstantData ? pConstantData[3] : -1.f, csarmConstN );
++	  } }
+ 	GL_BATCH_PERF_CALL_TIMER;
+ 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+ 	TOGL_NULL_DEVICE_CHECK;
+@@ -4217,6 +4228,11 @@
          
  	CSARM_TOGL( "CVS trans len=%u name=\"%s\" glsl=\"%.72s\"", (unsigned)tempbuf.TellMaxPut(), pShaderName ? pShaderName : "null", tempbuf.Base() ? (const char*)tempbuf.Base() : "" );
-+		{ static int csarmDumpV = 0;
-+		  if ( pShaderName && ++csarmDumpV <= 8 ) {
-+			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_glsl.txt", "a" );
-+			if ( csarmF ) { fprintf( csarmF, "===VS %s\n%s\n", pShaderName, tempbuf.Base() ? (const char*)tempbuf.Base() : "" ); fclose( csarmF ); }
-+		  } }
  		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslVertexShaderOptions, 0, -1, nCentroidMask, pDebugLabel );
++		{ static int csarmDumpV = 0;
++		  if ( pShaderName && ++csarmDumpV <= 16 ) {
++			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_glsl.txt", "a" );
++			if ( csarmF ) { fprintf( csarmF, "===VS %s fn_dw=%u\n%s\n", pShaderName, pFunction ? (unsigned)pFunction[1] : 0, tempbuf.Base() ? (const char*)tempbuf.Base() : "" ); fclose( csarmF ); }
++		  } }
  			
  		transbuf.PutString( (char*)tempbuf.Base() );
+ 		transbuf.PutString( "\n\n" );	// whitespace
+@@ -6533,6 +6549,10 @@
+ 
+ HRESULT IDirect3DDevice9::SetTextureNonInline(DWORD Stage,IDirect3DBaseTexture9* pTexture)
+ {
++	{ static int csarmBindN = 0;
++	  if ( Stage <= 1 && ++csarmBindN <= 400 ) {
++		CSARM_TOGL( "TBIND stage=%u tex=%p n=%d", (unsigned)Stage, (void*)pTexture, csarmBindN );
++	  } }
+ 	GL_BATCH_PERF_CALL_TIMER;
+ 	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
+ 	Assert( Stage < GetTotalSamplerCount() );
