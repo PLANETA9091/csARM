@@ -2031,8 +2031,14 @@ jobs:
           # --- 5b. engine console log (con_logfile) ------------------------
           "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_glsl.txt 2>/dev/null" > csarm_glsl.txt || true
           "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_bind.txt 2>/dev/null" > csarm_bind.txt || true
-          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_src.rgb 2>/dev/null" > csarm_atlas_src.rgb || true
+                    "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_src1.rgb 2>/dev/null" > csarm_atlas_src1.rgb || true
           "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_src2.rgb 2>/dev/null" > csarm_atlas_src2.rgb || true
+          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_src3.rgb 2>/dev/null" > csarm_atlas_src3.rgb || true
+          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_src4.rgb 2>/dev/null" > csarm_atlas_src4.rgb || true
+          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_sub1.rgb 2>/dev/null" > csarm_atlas_sub1.rgb || true
+          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_sub2.rgb 2>/dev/null" > csarm_atlas_sub2.rgb || true
+          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_sub3.rgb 2>/dev/null" > csarm_atlas_sub3.rgb || true
+          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_sub4.rgb 2>/dev/null" > csarm_atlas_sub4.rgb || true
           "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/cstrike/console.log 2>/dev/null" > engine_console.log || true
           if [ -s engine_console.log ]; then
             echo "=== map probe: engine console.log channel-reset census ==="
@@ -2174,8 +2180,14 @@ jobs:
             host_trace.txt
             csarm_glsl.txt
             csarm_bind.txt
-            csarm_atlas_src.rgb
+            csarm_atlas_src1.rgb
             csarm_atlas_src2.rgb
+            csarm_atlas_src3.rgb
+            csarm_atlas_src4.rgb
+            csarm_atlas_sub1.rgb
+            csarm_atlas_sub2.rgb
+            csarm_atlas_sub3.rgb
+            csarm_atlas_sub4.rgb
           if-no-files-found: ignore
 
   # Job 3: aarch64 math/unit tests under qemu (validates NEON math patches)
