@@ -146,3 +146,38 @@
  			}
  		}
  		break;
+
+--- a/materialsystem/cmaterial.cpp
++++ b/materialsystem/cmaterial.cpp
+@@ -2178,12 +2178,25 @@
+ {
+ 	PrecacheVars_Inline();
+ 
+-	float pColor[3] = { 0.0f, 0.0f, 0.0f };
+-	if ( m_VarCount > COLOR )
+-		m_pShaderParams[COLOR]->GetVecValue( pColor, 3 );
+-	*r = pColor[0];
+-	*g = pColor[1];
+-	*b = pColor[2];
++	// CSARM FIX (r388): the COLOR enum slot resolved to a transform-style param in
++	// this build (world modulation observed as (1,0,0)/(0,1,0) = transform axes),
++	// tinting all world geometry red. Resolve "$color" by name per material instead.
++	for ( int i = 0; i < m_VarCount; ++i )
++	{
++		IMaterialVar *pVar = m_pShaderParams[i];
++		if ( pVar && pVar->GetName() && !Q_stricmp( pVar->GetName(), "$color" ) )
++		{
++			float pColorFix[3] = { 1.0f, 1.0f, 1.0f };
++			pVar->GetVecValue( pColorFix, 3 );
++			*r = pColorFix[0];
++			*g = pColorFix[1];
++			*b = pColorFix[2];
++			return;
++		}
++	}
++	*r = 1.0f;
++	*g = 1.0f;
++	*b = 1.0f;
+ }
+ 
+ 
