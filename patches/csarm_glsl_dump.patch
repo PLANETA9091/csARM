@@ -112,35 +112,47 @@
  	
  	m_nSamplerType = SAMPLER_TYPE_UNUSED;
  	switch ( m_texGLTarget )
-@@ -1347,6 +1352,15 @@
+@@ -1347,6 +1352,23 @@
  					gGL->glPixelStorei( GL_UNPACK_SKIP_PIXELS, 0 );
  					gGL->glPixelStorei( GL_UNPACK_SKIP_ROWS, 0 );
  
-+	if ( sliceAddress && m_layout->m_key.m_texFormat == 1 && slice->m_xSize >= 1024 && slice->m_ySize >= 512 ) {
++	if ( sliceAddress && ( m_layout->m_key.m_texFormat == 1 || m_layout->m_key.m_texFormat == 3 ) && slice->m_xSize >= 512 && slice->m_ySize >= 512 ) {
 +		static unsigned csarmAtlasN = 0;
-+		if ( csarmAtlasN < 4 ) {
++		if ( csarmAtlasN < 6 ) {
 +			char csarmPath[128];
 +			snprintf( csarmPath, sizeof(csarmPath), "/data/data/com.csarm.port/files/csarm_atlas_sub%u.rgb", (unsigned)(++csarmAtlasN) );
 +			FILE *csarmF = fopen( csarmPath, "wb" );
-+			if ( csarmF ) { fwrite( sliceAddress, 1, (size_t)slice->m_xSize * 64 * 3, csarmF ); fclose( csarmF ); }
++			if ( csarmF ) {
++				fprintf( csarmF, "FMT%08x X%u Y%u\n", (unsigned)m_layout->m_key.m_texFormat, (unsigned)slice->m_xSize, (unsigned)slice->m_ySize );
++				fwrite( sliceAddress, 1, (size_t)slice->m_xSize * 64 * ( m_layout->m_key.m_texFormat == 1 ? 3 : 4 ), csarmF );
++				fclose( csarmF );
++			}
 +		}
-+	}
++		{ static unsigned csarmSubN = 0;
++		  if ( ( ++csarmSubN & 15 ) == 1 ) {
++			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++			if ( csarmF ) { fprintf( csarmF, "TEXUPD sub fmt=0x%x x=%u y=%u\n", (unsigned)m_layout->m_key.m_texFormat, (unsigned)slice->m_xSize, (unsigned)slice->m_ySize ); fclose( csarmF ); }
++		  } }
  						/*
  							//http://www.opengl.org/sdk/docs/man/xhtml/glTexSubImage2D.xml
  							glTexSubImage2D(	target,
-@@ -1397,7 +1411,16 @@
+@@ -1397,7 +1419,20 @@
  					}
  
  					m_sliceFlags[ desc->m_sliceIndex ] |= kSliceValid; // for next time, we can subimage..
 -				}
 +
-+	if ( sliceAddress && m_layout->m_key.m_texFormat == 1 && slice->m_xSize >= 1024 && slice->m_ySize >= 512 ) {
++	if ( sliceAddress && ( m_layout->m_key.m_texFormat == 1 || m_layout->m_key.m_texFormat == 3 ) && slice->m_xSize >= 512 && slice->m_ySize >= 512 ) {
 +		static unsigned csarmAtlasN = 0;
-+		if ( csarmAtlasN < 4 ) {
++		if ( csarmAtlasN < 6 ) {
 +			char csarmPath[128];
 +			snprintf( csarmPath, sizeof(csarmPath), "/data/data/com.csarm.port/files/csarm_atlas_src%u.rgb", (unsigned)(++csarmAtlasN) );
 +			FILE *csarmF = fopen( csarmPath, "wb" );
-+			if ( csarmF ) { fwrite( sliceAddress, 1, (size_t)slice->m_xSize * 64 * 3, csarmF ); fclose( csarmF ); }
++			if ( csarmF ) {
++				fprintf( csarmF, "FMT%08x X%u Y%u\n", (unsigned)m_layout->m_key.m_texFormat, (unsigned)slice->m_xSize, (unsigned)slice->m_ySize );
++				fwrite( sliceAddress, 1, (size_t)slice->m_xSize * 64 * ( m_layout->m_key.m_texFormat == 1 ? 3 : 4 ), csarmF );
++				fclose( csarmF );
++			}
 +		}
 +	}				}
  			}
