@@ -71,7 +71,7 @@
  	return S_OK;
  #endif
  }
-@@ -1337,7 +1343,14 @@
+@@ -1337,7 +1343,16 @@
  	TOGL_NULL_DEVICE_CHECK;
  	Assert( GetCurrentOwnerThreadId() == ThreadGetCurrentId() );
  	m_ctx->SetProgramParametersF( kGLMFragmentProgram, StartRegister, (float *)pConstantData, Vector4fCount );
@@ -79,9 +79,11 @@
 +
 +	{ static unsigned csarmConstN = 0;
 +	  unsigned csarmR = (unsigned)StartRegister;
-+	  if ( pConstantData && Vector4fCount >= 1 && ( csarmR == 8 || csarmR == 12 || csarmR == 29 || csarmR == 30 || csarmR == 31 || csarmR == 33 || csarmR == 34 || csarmR == 64 ) && ( ( ++csarmConstN & 7 ) == 1 ) ) {
++	  ++csarmConstN;
++	  bool csarmDo = ( csarmR == 12 ) ? ( ( csarmConstN & 7 ) == 1 ) : ( ( csarmConstN & 15 ) == 1 );
++	  if ( pConstantData && Vector4fCount >= 1 && csarmDo ) {
 +		FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
-+		if ( csarmF ) { fprintf( csarmF, "PSC c%u = %.3f %.3f %.3f %.3f\n", csarmR, pConstantData[0], pConstantData[1], pConstantData[2], pConstantData[3] ); fclose( csarmF ); }
++		if ( csarmF ) { fprintf( csarmF, "PSC c%u prog=%p = %.3f %.3f %.3f %.3f\n", csarmR, (void*)m_pixelShader, pConstantData[0], pConstantData[1], pConstantData[2], pConstantData[3] ); fclose( csarmF ); }
 +	  } }
 +	return S_OK;	return S_OK;
  #endif
@@ -104,26 +106,36 @@
  	
  	m_nSamplerType = SAMPLER_TYPE_UNUSED;
  	switch ( m_texGLTarget )
-@@ -1347,6 +1352,10 @@
+@@ -1347,6 +1352,15 @@
  					gGL->glPixelStorei( GL_UNPACK_SKIP_PIXELS, 0 );
  					gGL->glPixelStorei( GL_UNPACK_SKIP_ROWS, 0 );
  
-+	if ( sliceAddress && m_layout->m_key.m_texFormat == 1 && slice->m_xSize == 2048 && slice->m_ySize == 2048 ) {
-+		FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_atlas_src2.rgb", "wb" );
-+		if ( csarmF ) { fwrite( sliceAddress, 1, 393216, csarmF ); fclose( csarmF ); }
++	if ( sliceAddress && m_layout->m_key.m_texFormat == 1 && slice->m_xSize >= 1024 && slice->m_ySize >= 512 ) {
++		static unsigned csarmAtlasN = 0;
++		if ( csarmAtlasN < 4 ) {
++			char csarmPath[128];
++			snprintf( csarmPath, sizeof(csarmPath), "/data/data/com.csarm.port/files/csarm_atlas_sub%u.rgb", (unsigned)(++csarmAtlasN) );
++			FILE *csarmF = fopen( csarmPath, "wb" );
++			if ( csarmF ) { fwrite( sliceAddress, 1, (size_t)slice->m_xSize * 64 * 3, csarmF ); fclose( csarmF ); }
++		}
 +	}
  						/*
  							//http://www.opengl.org/sdk/docs/man/xhtml/glTexSubImage2D.xml
  							glTexSubImage2D(	target,
-@@ -1397,7 +1406,11 @@
+@@ -1397,7 +1411,16 @@
  					}
  
  					m_sliceFlags[ desc->m_sliceIndex ] |= kSliceValid; // for next time, we can subimage..
 -				}
 +
-+	if ( sliceAddress && m_layout->m_key.m_texFormat == 1 && slice->m_xSize == 2048 && slice->m_ySize == 2048 ) {
-+		FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_atlas_src.rgb", "wb" );
-+		if ( csarmF ) { fwrite( sliceAddress, 1, 393216, csarmF ); fclose( csarmF ); }
++	if ( sliceAddress && m_layout->m_key.m_texFormat == 1 && slice->m_xSize >= 1024 && slice->m_ySize >= 512 ) {
++		static unsigned csarmAtlasN = 0;
++		if ( csarmAtlasN < 4 ) {
++			char csarmPath[128];
++			snprintf( csarmPath, sizeof(csarmPath), "/data/data/com.csarm.port/files/csarm_atlas_src%u.rgb", (unsigned)(++csarmAtlasN) );
++			FILE *csarmF = fopen( csarmPath, "wb" );
++			if ( csarmF ) { fwrite( sliceAddress, 1, (size_t)slice->m_xSize * 64 * 3, csarmF ); fclose( csarmF ); }
++		}
 +	}				}
  			}
  		}
