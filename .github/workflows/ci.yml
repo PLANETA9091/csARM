@@ -2039,6 +2039,10 @@ jobs:
           "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_sub2.rgb 2>/dev/null" > csarm_atlas_sub2.rgb || true
           "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_sub3.rgb 2>/dev/null" > csarm_atlas_sub3.rgb || true
           "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_sub4.rgb 2>/dev/null" > csarm_atlas_sub4.rgb || true
+          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_src5.rgb 2>/dev/null" > csarm_atlas_src5.rgb || true
+          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_src6.rgb 2>/dev/null" > csarm_atlas_src6.rgb || true
+          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_sub5.rgb 2>/dev/null" > csarm_atlas_sub5.rgb || true
+          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_sub6.rgb 2>/dev/null" > csarm_atlas_sub6.rgb || true
           "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/cstrike/console.log 2>/dev/null" > engine_console.log || true
           if [ -s engine_console.log ]; then
             echo "=== map probe: engine console.log channel-reset census ==="
@@ -2188,6 +2192,10 @@ jobs:
             csarm_atlas_sub2.rgb
             csarm_atlas_sub3.rgb
             csarm_atlas_sub4.rgb
+            csarm_atlas_src5.rgb
+            csarm_atlas_src6.rgb
+            csarm_atlas_sub5.rgb
+            csarm_atlas_sub6.rgb
           if-no-files-found: ignore
 
   # Job 3: aarch64 math/unit tests under qemu (validates NEON math patches)
