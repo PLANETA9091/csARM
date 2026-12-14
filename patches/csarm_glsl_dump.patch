@@ -112,7 +112,7 @@
  	
  	m_nSamplerType = SAMPLER_TYPE_UNUSED;
  	switch ( m_texGLTarget )
-@@ -1347,6 +1352,23 @@
+@@ -1347,6 +1352,24 @@
  					gGL->glPixelStorei( GL_UNPACK_SKIP_PIXELS, 0 );
  					gGL->glPixelStorei( GL_UNPACK_SKIP_ROWS, 0 );
  
@@ -133,6 +133,7 @@
 +			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
 +			if ( csarmF ) { fprintf( csarmF, "TEXUPD sub fmt=0x%x x=%u y=%u\n", (unsigned)m_layout->m_key.m_texFormat, (unsigned)slice->m_xSize, (unsigned)slice->m_ySize ); fclose( csarmF ); }
 +		  } }
++	}
  						/*
  							//http://www.opengl.org/sdk/docs/man/xhtml/glTexSubImage2D.xml
  							glTexSubImage2D(	target,
