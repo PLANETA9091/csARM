@@ -71,7 +71,7 @@
  	return S_OK;
  #endif
  }
-@@ -1337,7 +1343,16 @@
+@@ -1337,7 +1343,22 @@
  	TOGL_NULL_DEVICE_CHECK;
  	Assert( GetCurrentOwnerThreadId() == ThreadGetCurrentId() );
  	m_ctx->SetProgramParametersF( kGLMFragmentProgram, StartRegister, (float *)pConstantData, Vector4fCount );
@@ -83,7 +83,13 @@
 +	  bool csarmDo = ( csarmR == 12 ) ? ( ( csarmConstN & 7 ) == 1 ) : ( ( csarmConstN & 15 ) == 1 );
 +	  if ( pConstantData && Vector4fCount >= 1 && csarmDo ) {
 +		FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
-+		if ( csarmF ) { fprintf( csarmF, "PSC c%u prog=%p = %.3f %.3f %.3f %.3f\n", csarmR, (void*)m_pixelShader, pConstantData[0], pConstantData[1], pConstantData[2], pConstantData[3] ); fclose( csarmF ); }
++		if ( csarmF ) {
++			fprintf( csarmF, "PSC c%u prog=%p n=%u =", csarmR, (void*)m_pixelShader, (unsigned)Vector4fCount );
++			for ( unsigned csarmV = 0; csarmV < Vector4fCount && csarmV < 12; ++csarmV )
++				fprintf( csarmF, " [%.3f %.3f %.3f %.3f]", pConstantData[csarmV*4+0], pConstantData[csarmV*4+1], pConstantData[csarmV*4+2], pConstantData[csarmV*4+3] );
++			fprintf( csarmF, "\n" );
++			fclose( csarmF );
++		}
 +	  } }
 +	return S_OK;	return S_OK;
  #endif
