@@ -196,30 +196,46 @@
  
 --- a/materialsystem/shaderlib/BaseShader.cpp
 +++ b/materialsystem/shaderlib/BaseShader.cpp
-@@ -736,7 +736,48 @@ void CBaseShader::ApplyColor2Factor( float *pColorOut, bool isLinearSpace ) cons
+@@ -736,7 +736,64 @@ void CBaseShader::ApplyColor2Factor( float *pColorOut, bool isLinearSpace ) cons
  		return;
  	}
  
 -	IMaterialVar* pColor2Var = s_ppParams[COLOR2];
-+	// csarm r391: s_ppParams is misaligned with the shader's static param table
-+	// in this build (r390's static FindParamIndex("$color2") still returned
-+	// transform garbage: PS c12 = (-0.093,0,0.4) in run 414). Look the var up
-+	// INSIDE the material's own array by its real name instead. Fall back to
-+	// the enum slot if not found. First two calls dump the array for the record.
++	// csarm r392: r391 proved s_ppParams IS aligned ([11]=$color2) yet PS c12
++	// still gets (-0.093,0,0.4): the var VALUE itself is wrong. Dump values of
++	// $color2/$srgbtint/$color/$basetexturetransform (first 3 calls). Lookup kept
++	// from r391: scan by real var name, fallback to enum slot.
 +	{
 +		static int s_nA2fDump = 0;
 +		int nParams = GetParamCount();
-+		if ( s_nA2fDump++ < 2 && s_ppParams )
++		if ( s_nA2fDump++ < 3 && s_ppParams )
 +		{
 +			FILE *f = fopen( "csarm_bind.txt", "a" );
 +			if ( f )
 +			{
 +				int nFindIdx = FindParamIndex( "$color2" );
-+				fprintf( f, "A2F COLOR2enum=%d findidx=%d nParams=%d\n", COLOR2, nFindIdx, nParams );
-+				for ( int i = 0; i < nParams && i < 28; i++ )
++				fprintf( f, "A2FV findidx=%d nParams=%d\n", nFindIdx, nParams );
++				const char *names[] = { "$color2", "$srgbtint", "$color", "$basetexturetransform" };
++				for ( int k = 0; k < 4; k++ )
 +				{
-+					IMaterialVar *pV = s_ppParams[i];
-+					fprintf( f, "A2F [%02d] %s\n", i, pV ? pV->GetName() : "(null)" );
++					int ni = FindParamIndex( names[k] );
++					if ( ni >= 0 && s_ppParams[ni] )
++					{
++						float v[4] = { -777.0f, -777.0f, -777.0f, -777.0f };
++						int comps = 0;
++						if ( s_ppParams[ni]->GetType() == MATERIAL_VAR_TYPE_VECTOR )
++						{
++							s_ppParams[ni]->GetVecValue( v, 4 );
++							comps = s_ppParams[ni]->VectorSize();
++						}
++						else
++						{
++							v[0] = s_ppParams[ni]->GetFloatValue();
++							comps = -1;
++						}
++						fprintf( f, "A2FV [%s] idx=%d type=%d comps=%d val=(%.4f %.4f %.4f %.4f)\n",
++							names[k], ni, s_ppParams[ni]->GetType(), comps, v[0], v[1], v[2], v[3] );
++					}
 +				}
 +				fclose( f );
 +			}
