@@ -194,3 +194,19 @@
  }
  
  
+--- a/materialsystem/shaderlib/BaseShader.cpp
++++ b/materialsystem/shaderlib/BaseShader.cpp
+@@ -736,7 +736,12 @@ void CBaseShader::ApplyColor2Factor( float *pColorOut, bool isLinearSpace ) cons
+ 		return;
+ 	}
+ 
+-	IMaterialVar* pColor2Var = s_ppParams[COLOR2];
++	// csarm r390: COLOR2 enum slot is mispointed in this build (same bug class
++	// as COLOR in r388): s_ppParams[COLOR2] returns a UV-transform param, so the
++	// modulation records (1,1,0)/(1,0,0) garbage and PS c12 renders a red world.
++	// Resolve $color2 by name; fall back to the enum slot if not found.
++	int nColor2Idx = FindParamIndex( "$color2" );
++	IMaterialVar* pColor2Var = ( nColor2Idx >= 0 ) ? s_ppParams[nColor2Idx] : s_ppParams[COLOR2];
+ 	if ( pColor2Var->GetType() == MATERIAL_VAR_TYPE_VECTOR )
+ 	{
+ 		float flColor2[3];
