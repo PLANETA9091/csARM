@@ -196,17 +196,53 @@
  
 --- a/materialsystem/shaderlib/BaseShader.cpp
 +++ b/materialsystem/shaderlib/BaseShader.cpp
-@@ -736,7 +736,12 @@ void CBaseShader::ApplyColor2Factor( float *pColorOut, bool isLinearSpace ) cons
+@@ -736,7 +736,48 @@ void CBaseShader::ApplyColor2Factor( float *pColorOut, bool isLinearSpace ) cons
  		return;
  	}
  
 -	IMaterialVar* pColor2Var = s_ppParams[COLOR2];
-+	// csarm r390: COLOR2 enum slot is mispointed in this build (same bug class
-+	// as COLOR in r388): s_ppParams[COLOR2] returns a UV-transform param, so the
-+	// modulation records (1,1,0)/(1,0,0) garbage and PS c12 renders a red world.
-+	// Resolve $color2 by name; fall back to the enum slot if not found.
-+	int nColor2Idx = FindParamIndex( "$color2" );
-+	IMaterialVar* pColor2Var = ( nColor2Idx >= 0 ) ? s_ppParams[nColor2Idx] : s_ppParams[COLOR2];
++	// csarm r391: s_ppParams is misaligned with the shader's static param table
++	// in this build (r390's static FindParamIndex("$color2") still returned
++	// transform garbage: PS c12 = (-0.093,0,0.4) in run 414). Look the var up
++	// INSIDE the material's own array by its real name instead. Fall back to
++	// the enum slot if not found. First two calls dump the array for the record.
++	{
++		static int s_nA2fDump = 0;
++		int nParams = GetParamCount();
++		if ( s_nA2fDump++ < 2 && s_ppParams )
++		{
++			FILE *f = fopen( "csarm_bind.txt", "a" );
++			if ( f )
++			{
++				int nFindIdx = FindParamIndex( "$color2" );
++				fprintf( f, "A2F COLOR2enum=%d findidx=%d nParams=%d\n", COLOR2, nFindIdx, nParams );
++				for ( int i = 0; i < nParams && i < 28; i++ )
++				{
++					IMaterialVar *pV = s_ppParams[i];
++					fprintf( f, "A2F [%02d] %s\n", i, pV ? pV->GetName() : "(null)" );
++				}
++				fclose( f );
++			}
++		}
++	}
++	IMaterialVar* pColor2Var = NULL;
++	if ( s_ppParams )
++	{
++		for ( int i = 0; i < GetParamCount(); i++ )
++		{
++			IMaterialVar *pV = s_ppParams[i];
++			if ( pV && pV->GetName() && !Q_stricmp( pV->GetName(), "$color2" ) )
++			{
++				pColor2Var = pV;
++				break;
++			}
++		}
++	}
++	if ( !pColor2Var )
++	{
++		int nColor2Idx = FindParamIndex( "$color2" );
++		pColor2Var = ( nColor2Idx >= 0 ) ? s_ppParams[nColor2Idx] : s_ppParams[COLOR2];
++	}
  	if ( pColor2Var->GetType() == MATERIAL_VAR_TYPE_VECTOR )
  	{
  		float flColor2[3];
