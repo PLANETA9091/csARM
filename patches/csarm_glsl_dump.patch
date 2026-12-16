@@ -262,3 +262,59 @@
  	if ( pColor2Var->GetType() == MATERIAL_VAR_TYPE_VECTOR )
  	{
  		float flColor2[3];
+--- a/materialsystem/shaderapidx9/meshdx8.cpp
++++ b/materialsystem/shaderapidx9/meshdx8.cpp
+@@ -2410,12 +2410,53 @@ inline void CBaseMeshDX8::DrawMesh( const Vector4D *pVecDiffuseModulation )
+ 		matModulation[3] = pMaterial->GetAlphaModulation();
+ 
+ 		instance.m_DiffuseModulation *= matModulation;
++		// csarm r393: c12 garbage traced to m_DiffuseModulation (r392 A2FV proved
++		// $color2/$color are (1,1,1)). Print caller modulation vs material
++		// modulation vs assembled final, plus bound material name.
++		{
++			static int s_nMeshDump = 0;
++			if ( s_nMeshDump++ < 16 )
++			{
++				FILE *f = fopen( "csarm_bind.txt", "a" );
++				if ( f )
++				{
++					IMaterialInternal *pDumpMat = ShaderAPI()->GetBoundMaterial();
++					fprintf( f, "MESH[%02d] MOD in=(%.3f %.3f %.3f %.3f) matmod=(%.3f %.3f %.3f %.3f) final=(%.3f %.3f %.3f %.3f) mat=%s\n",
++						s_nMeshDump,
++						(*pVecDiffuseModulation)[0], (*pVecDiffuseModulation)[1],
++						(*pVecDiffuseModulation)[2], (*pVecDiffuseModulation)[3],
++						matModulation[0], matModulation[1], matModulation[2], matModulation[3],
++						instance.m_DiffuseModulation[0], instance.m_DiffuseModulation[1],
++						instance.m_DiffuseModulation[2], instance.m_DiffuseModulation[3],
++						pDumpMat ? pDumpMat->GetName() : "(null)" );
++					fclose( f );
++				}
++			}
++		}
+ 	}
+ 	else
+ 	{
+ 		IMaterialInternal *pMaterial = ShaderAPI()->GetBoundMaterial();
+ 		pMaterial->GetColorModulation( &instance.m_DiffuseModulation[0], &instance.m_DiffuseModulation[1], &instance.m_DiffuseModulation[2] );
+ 		instance.m_DiffuseModulation[3] = pMaterial->GetAlphaModulation();
++		// csarm r393: unmodulated path - GetColorModulation is the only factor here
++		{
++			static int s_nMeshDumpN = 0;
++			if ( s_nMeshDumpN++ < 8 )
++			{
++				FILE *f = fopen( "csarm_bind.txt", "a" );
++				if ( f )
++				{
++					IMaterialInternal *pDumpMat = ShaderAPI()->GetBoundMaterial();
++					fprintf( f, "MESH[%02d] NOMOD final=(%.3f %.3f %.3f %.3f) mat=%s\n",
++						s_nMeshDumpN,
++						instance.m_DiffuseModulation[0], instance.m_DiffuseModulation[1],
++						instance.m_DiffuseModulation[2], instance.m_DiffuseModulation[3],
++						pDumpMat ? pDumpMat->GetName() : "(null)" );
++					fclose( f );
++				}
++			}
++		}
+ 	}
+ 
+ 
