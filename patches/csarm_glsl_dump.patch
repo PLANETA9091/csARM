@@ -262,62 +262,6 @@
  	if ( pColor2Var->GetType() == MATERIAL_VAR_TYPE_VECTOR )
  	{
  		float flColor2[3];
---- a/materialsystem/shaderapidx9/meshdx8.cpp
-+++ b/materialsystem/shaderapidx9/meshdx8.cpp
-@@ -2410,12 +2410,53 @@ inline void CBaseMeshDX8::DrawMesh( const Vector4D *pVecDiffuseModulation )
- 		matModulation[3] = pMaterial->GetAlphaModulation();
- 
- 		instance.m_DiffuseModulation *= matModulation;
-+		// csarm r394: stride sampling so world geometry gets caught (r393 caught
-+		// only first 24 draws = UI/skybox, all (1,1,1)). Inputs: caller modulation
-+		// vs material modulation vs assembled final + bound material name.
-+		{
-+			static int s_nMeshDump = 0;
-+			if ( ( s_nMeshDump++ & 4095 ) == 0 )
-+			{
-+				FILE *f = fopen( "csarm_bind.txt", "a" );
-+				if ( f )
-+				{
-+					IMaterialInternal *pDumpMat = ShaderAPI()->GetBoundMaterial();
-+					fprintf( f, "MESH[%02d] MOD in=(%.3f %.3f %.3f %.3f) matmod=(%.3f %.3f %.3f %.3f) final=(%.3f %.3f %.3f %.3f) mat=%s\n",
-+						s_nMeshDump,
-+						(*pVecDiffuseModulation)[0], (*pVecDiffuseModulation)[1],
-+						(*pVecDiffuseModulation)[2], (*pVecDiffuseModulation)[3],
-+						matModulation[0], matModulation[1], matModulation[2], matModulation[3],
-+						instance.m_DiffuseModulation[0], instance.m_DiffuseModulation[1],
-+						instance.m_DiffuseModulation[2], instance.m_DiffuseModulation[3],
-+						pDumpMat ? pDumpMat->GetName() : "(null)" );
-+					fclose( f );
-+				}
-+			}
-+		}
- 	}
- 	else
- 	{
- 		IMaterialInternal *pMaterial = ShaderAPI()->GetBoundMaterial();
- 		pMaterial->GetColorModulation( &instance.m_DiffuseModulation[0], &instance.m_DiffuseModulation[1], &instance.m_DiffuseModulation[2] );
- 		instance.m_DiffuseModulation[3] = pMaterial->GetAlphaModulation();
-+		// csarm r394: unmodulated path (world geometry!) - stride sampling
-+		{
-+			static int s_nMeshDumpN = 0;
-+			if ( ( s_nMeshDumpN++ & 4095 ) == 0 )
-+			{
-+				FILE *f = fopen( "csarm_bind.txt", "a" );
-+				if ( f )
-+				{
-+					IMaterialInternal *pDumpMat = ShaderAPI()->GetBoundMaterial();
-+					fprintf( f, "MESH[%02d] NOMOD final=(%.3f %.3f %.3f %.3f) mat=%s\n",
-+						s_nMeshDumpN,
-+						instance.m_DiffuseModulation[0], instance.m_DiffuseModulation[1],
-+						instance.m_DiffuseModulation[2], instance.m_DiffuseModulation[3],
-+						pDumpMat ? pDumpMat->GetName() : "(null)" );
-+					fclose( f );
-+				}
-+			}
-+		}
- 	}
- 
- 
 --- a/materialsystem/shaderapidx9/shaderapidx8.cpp
 +++ b/materialsystem/shaderapidx9/shaderapidx8.cpp
 @@ -26,6 +26,7 @@ mat_fullbright 1 doesn't work properly on alpha materials in testroom_standards
@@ -336,7 +280,51 @@
  #include "materialsystem/imaterialsystem.h"
  #include "materialsystem/itexture.h"
  #include "imaterialinternal.h"
-@@ -9137,6 +9139,22 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
+@@ -8091,6 +8093,21 @@ FORCEINLINE void CShaderAPIDx8::SetPixelShaderConstantInternal( int nStartConst,
+ 
+ void CShaderAPIDx8::SetPixelShaderConstant( int var, float const* pVec, int numVecs, bool bForce )
+ {
++	// csarm r395: catch direct API c12 writes
++	if ( var == 12 )
++	{
++		static int s_nApiDump = 0;
++		if ( s_nApiDump++ < 24 )
++		{
++			FILE *f = fopen( "csarm_bind.txt", "a" );
++			if ( f )
++			{
++				fprintf( f, "API[%02d] reg=12 n=%d v=[%.3f %.3f %.3f %.3f]\n",
++					s_nApiDump, numVecs, pVec[0], pVec[1], pVec[2], pVec[3] );
++				fclose( f );
++			}
++		}
++	}
+ 	SetPixelShaderConstantInternal( var, pVec, numVecs, bForce );
+ }
+ 
+@@ -8400,6 +8417,21 @@ void CShaderAPIDx8::ExecuteCommandBuffer( uint8 *pCmdBuf )
+ 				int nNumConsts = GetData<int>( pCmdBuf + 2 * sizeof( int ) );
+ 				float const *pValues = reinterpret_cast< float const *> ( pCmdBuf + 3 * sizeof( int ) );
+ 				pCmdBuf += nNumConsts * 4 * sizeof( float ) + 3 * sizeof( int );
++				// csarm r395: catch c12 writes from dynamic command buffer
++				if ( nStartConst == 12 )
++				{
++					static int s_nCbcDump = 0;
++					if ( s_nCbcDump++ < 24 )
++					{
++						FILE *f = fopen( "csarm_bind.txt", "a" );
++						if ( f )
++						{
++							fprintf( f, "CBC[%02d] reg=12 n=%d v=[%.3f %.3f %.3f %.3f]\n",
++								s_nCbcDump, nNumConsts, pValues[0], pValues[1], pValues[2], pValues[3] );
++							fclose( f );
++						}
++					}
++				}
+ 				SetPixelShaderConstantInternal( nStartConst, pValues, nNumConsts, false );
+ 				break;
+ 			}
+@@ -9137,6 +9169,22 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
  					color[3] = scale;
  
  					SetPixelShaderConstantInternal( nReg, color.Base() );
@@ -359,7 +347,7 @@
  				}
  				else
  				{
-@@ -10226,6 +10244,22 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
+@@ -10226,6 +10274,22 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
  					color[3] = scale;
  
  					SetPixelShaderConstantInternal( nReg, color.Base() );
