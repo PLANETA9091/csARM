@@ -268,12 +268,12 @@
  		matModulation[3] = pMaterial->GetAlphaModulation();
  
  		instance.m_DiffuseModulation *= matModulation;
-+		// csarm r393: c12 garbage traced to m_DiffuseModulation (r392 A2FV proved
-+		// $color2/$color are (1,1,1)). Print caller modulation vs material
-+		// modulation vs assembled final, plus bound material name.
++		// csarm r394: stride sampling so world geometry gets caught (r393 caught
++		// only first 24 draws = UI/skybox, all (1,1,1)). Inputs: caller modulation
++		// vs material modulation vs assembled final + bound material name.
 +		{
 +			static int s_nMeshDump = 0;
-+			if ( s_nMeshDump++ < 16 )
++			if ( ( s_nMeshDump++ & 4095 ) == 0 )
 +			{
 +				FILE *f = fopen( "csarm_bind.txt", "a" );
 +				if ( f )
@@ -297,10 +297,10 @@
  		IMaterialInternal *pMaterial = ShaderAPI()->GetBoundMaterial();
  		pMaterial->GetColorModulation( &instance.m_DiffuseModulation[0], &instance.m_DiffuseModulation[1], &instance.m_DiffuseModulation[2] );
  		instance.m_DiffuseModulation[3] = pMaterial->GetAlphaModulation();
-+		// csarm r393: unmodulated path - GetColorModulation is the only factor here
++		// csarm r394: unmodulated path (world geometry!) - stride sampling
 +		{
 +			static int s_nMeshDumpN = 0;
-+			if ( s_nMeshDumpN++ < 8 )
++			if ( ( s_nMeshDumpN++ & 4095 ) == 0 )
 +			{
 +				FILE *f = fopen( "csarm_bind.txt", "a" );
 +				if ( f )
@@ -318,3 +318,67 @@
  	}
  
  
+--- a/materialsystem/shaderapidx9/shaderapidx8.cpp
++++ b/materialsystem/shaderapidx9/shaderapidx8.cpp
+@@ -26,6 +26,7 @@ mat_fullbright 1 doesn't work properly on alpha materials in testroom_standards
+ 
+ #include "shaderapidx8.h"
+ #include "shaderapidx8_global.h"
++#include <stdio.h>  // csarm r394 probes
+ #include "shadershadowdx8.h"
+ #include "locald3dtypes.h"												   
+ #include "utlvector.h"
+@@ -35,6 +36,7 @@ mat_fullbright 1 doesn't work properly on alpha materials in testroom_standards
+ #include "shaderapi/commandbuffer.h"
+ #include "shaderapi/gpumemorystats.h"
+ #include "shaderapidx8_global.h"
++#include <stdio.h>  // csarm r394 probes
+ #include "materialsystem/imaterialsystem.h"
+ #include "materialsystem/itexture.h"
+ #include "imaterialinternal.h"
+@@ -9137,6 +9139,22 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
+ 					color[3] = scale;
+ 
+ 					SetPixelShaderConstantInternal( nReg, color.Base() );
++					// csarm r394: c12 formula decoded - dump inputs and output
++					{
++						static int s_nPbcDump = 0;
++						if ( s_nPbcDump++ < 24 )
++						{
++							FILE *f = fopen( "csarm_bind.txt", "a" );
++							if ( f )
++							{
++								fprintf( f, "PBC[%02d] reg=%d color2=(%.3f %.3f %.3f) scale=%.3f mod=(%.3f %.3f %.3f %.3f) out=(%.3f %.3f %.3f %.3f)\n",
++									s_nPbcDump, nReg, vSrcColor2.x, vSrcColor2.y, vSrcColor2.z, scale,
++									srcColor[0], srcColor[1], srcColor[2], srcColor[3],
++									color[0], color[1], color[2], color[3] );
++								fclose( f );
++							}
++						}
++					}
+ 				}
+ 				else
+ 				{
+@@ -10226,6 +10244,22 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
+ 					color[3] = scale;
+ 
+ 					SetPixelShaderConstantInternal( nReg, color.Base() );
++					// csarm r394: c12 formula decoded - dump inputs and output
++					{
++						static int s_nPbcDump = 0;
++						if ( s_nPbcDump++ < 24 )
++						{
++							FILE *f = fopen( "csarm_bind.txt", "a" );
++							if ( f )
++							{
++								fprintf( f, "PBC[%02d] reg=%d color2=(%.3f %.3f %.3f) scale=%.3f mod=(%.3f %.3f %.3f %.3f) out=(%.3f %.3f %.3f %.3f)\n",
++									s_nPbcDump, nReg, vSrcColor2.x, vSrcColor2.y, vSrcColor2.z, scale,
++									srcColor[0], srcColor[1], srcColor[2], srcColor[3],
++									color[0], color[1], color[2], color[3] );
++								fclose( f );
++							}
++						}
++					}
+ 				}
+ 				else
+ 				{
