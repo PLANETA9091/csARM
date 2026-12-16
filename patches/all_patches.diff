@@ -2849,12 +2849,23 @@ diff -ruN a/tier0/cpu.cpp b/tier0/cpu.cpp
  	return false;
  #else
  	return ( cpuid( 1 ).edx & 0x10 ) != 0;
-@@ -923,6 +923,21 @@
+@@ -405,6 +405,8 @@
+ {
+ #if defined( _X360 ) || defined( _PS3 )
+ 	return "PPC";
++#elif defined( __aarch64__ ) || defined( __arm__ )
++	return "ARM";
+ #else
+ 	if ( s_bCpuVendorIdInitialized )
+ 	{
+@@ -923,6 +925,23 @@
  			pi.m_nL2CacheSizeKb = ( cpuid( 0x80000006 ).ecx >> 16 );
  		}
  	}
 +
 +#if defined( __aarch64__ ) || defined( __arm__ )
++	pi.m_szProcessorID = ( tchar* )GetProcessorVendorId();
++	pi.m_szProcessorBrand = ( tchar* )GetProcessorBrand();
 +	// [csARM] x86 CPUID is a no-op here; NEON replaces SSE/MMX. Report the
 +	// capabilities so mathlib's SSE gate passes (mathlib uses its ARM/NEON
 +	// math branches instead).
