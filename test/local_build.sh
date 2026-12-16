@@ -51,6 +51,8 @@ build "" responserules/runtime/responserules_runtime.vpc localize/localize.vpc
 build "$GAME_DEFS"   game/server/server_cstrike15.vpc
 build "$CLIENT_DEFS" game/client/client_cstrike15.vpc
 
+bash build/setup_vphysics.sh "$R" || FAILED="$FAILED vphysics"
+
 echo "== compile errors =="
 if compgen -G "err/*/*.log" > /dev/null; then
   hits=$(grep -l "error:" err/*/*.log 2>/dev/null | head -10)

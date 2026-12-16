@@ -391,7 +391,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .cache
-          key: link-toolchain-${{ matrix.abi }}-${{ hashFiles('build/setup_sdl2.sh', 'build/setup_freetype.sh') }}
+          key: link-toolchain-${{ matrix.abi }}-${{ hashFiles('build/setup_sdl2.sh', 'build/setup_freetype.sh', 'build/setup_vphysics.sh', 'patches/vphysics/**') }}
           restore-keys: link-toolchain-${{ matrix.abi }}-
 
       - name: Build SDL2 static lib
@@ -411,6 +411,17 @@ jobs:
             export CC=aarch64-linux-android24-clang
           fi
           bash build/setup_freetype.sh "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.cache"
+
+      - name: Build physics (IVP/Havok)
+        if: steps.cache-so.outputs.cache-hit != 'true'
+        run: |
+          if [ "${{ matrix.abi }}" = "x86_64" ]; then
+            export CC=x86_64-linux-android24-clang
+          else
+            export CC=aarch64-linux-android24-clang
+          fi
+          export OPT=${{ github.event.inputs.opt_level || '-O2' }}
+          bash build/setup_vphysics.sh "$GITHUB_WORKSPACE"
 
       - name: Link shared libraries
         if: steps.cache-so.outputs.cache-hit != 'true'

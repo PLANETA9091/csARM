@@ -1,0 +1,291 @@
+diff --git a/vphysics/main.cpp b/vphysics/main.cpp
+index 3e6273a6..00eacd11 100755
+--- a/vphysics/main.cpp
++++ b/vphysics/main.cpp
+@@ -110,8 +110,8 @@ public:
+ 	virtual IPhysicsEnvironment *GetActiveEnvironmentByIndex( int index );
+ 	virtual IPhysicsObjectPairHash *CreateObjectPairHash();
+ 	virtual void DestroyObjectPairHash( IPhysicsObjectPairHash *pHash );
+-	virtual IPhysicsCollisionSet *FindOrCreateCollisionSet( uintptr_t id, int maxElementCount );
+-	virtual IPhysicsCollisionSet *FindCollisionSet( uintptr_t id );
++	virtual IPhysicsCollisionSet *FindOrCreateCollisionSet( unsigned int id, int maxElementCount );
++	virtual IPhysicsCollisionSet *FindCollisionSet( unsigned int id );
+ 	virtual void DestroyAllCollisionSets();
+ 
+ private:
+@@ -177,7 +177,7 @@ void CPhysicsInterface::DestroyObjectPairHash( IPhysicsObjectPairHash *pHash )
+ // holds a cache of these by id.
+ // NOTE: This is stuffed into vphysics.dll as a sneaky way of sharing the memory between
+ // client and server in single player.  So you can't have different client/server rules.
+-IPhysicsCollisionSet *CPhysicsInterface::FindOrCreateCollisionSet( uintptr_t id, int maxElementCount )
++IPhysicsCollisionSet *CPhysicsInterface::FindOrCreateCollisionSet( unsigned int id, int maxElementCount )
+ {
+ 	if ( !m_pCollisionSetHash )
+ 	{
+@@ -192,17 +192,17 @@ IPhysicsCollisionSet *CPhysicsInterface::FindOrCreateCollisionSet( uintptr_t id,
+ 	if ( pSet )
+ 		return pSet;
+ 	int index = m_collisionSets.AddToTail();
+-	m_pCollisionSetHash->add_elem( (void *)id, (void *)(index+1) );
++	m_pCollisionSetHash->add_elem( (void *)(uintptr_t)id, (void *)(intptr_t)(index+1) );
+ 	return &m_collisionSets[index];
+ }
+ 
+-IPhysicsCollisionSet *CPhysicsInterface::FindCollisionSet( uintptr_t id )
++IPhysicsCollisionSet *CPhysicsInterface::FindCollisionSet( unsigned int id )
+ {
+ 	if ( m_pCollisionSetHash )
+ 	{
+ 	    //lwss - x64 fixes
+ 		//int index = (int)m_pCollisionSetHash->find_elem( (void *)id );
+-		intptr_t index = (intptr_t)m_pCollisionSetHash->find_elem( (void*)id );
++		intptr_t index = (intptr_t)m_pCollisionSetHash->find_elem( (void *)(uintptr_t)id );
+ 		//lwss end
+ 		if ( index > 0 )
+ 		{
+diff --git a/vphysics/physics_collide.cpp b/vphysics/physics_collide.cpp
+index 281350f2..48a6846e 100755
+--- a/vphysics/physics_collide.cpp
++++ b/vphysics/physics_collide.cpp
+@@ -91,6 +91,7 @@ public:
+ 	virtual void			VCollideLoad( vcollide_t *pOutput, int solidCount, const char *pBuffer, int size, bool swap );
+ 	// destroyts the set of solids created by VCollideLoad
+ 	virtual void			VCollideUnload( vcollide_t *pVCollide );
++	virtual void			DuplicateAndScale( vcollide_t *pOut, const vcollide_t *pIn, float flScale );
+ 
+ 	// Trace an AABB against a collide
+ 	void TraceBox( const Vector &start, const Vector &end, const Vector &mins, const Vector &maxs, const CPhysCollide *pCollide, const Vector &collideOrigin, const QAngle &collideAngles, trace_t *ptr );
+@@ -257,8 +258,8 @@ public:
+ 	~CPhysCollideCompactSurface();
+ 	CPhysCollideCompactSurface( const char *pBuffer, unsigned int size, int index, bool swap = false );
+ 	CPhysCollideCompactSurface( const compactsurfaceheader_t *pHeader, int index, bool swap = false );
+-	CPhysCollideCompactSurface( IVP_Compact_Surface *pSurface );
+-	
++	CPhysCollideCompactSurface( IVP_Compact_Surface *pSurface, int index = 0 );
++
+ 	void Init( const char *pBuffer, unsigned int size, int index, bool swap = false );
+ 
+ 	// IPhysCollide
+@@ -304,6 +305,69 @@ static const IVP_Compact_Surface *ConvertPhysCollideToCompactSurface( const CPhy
+ 	return pCollide->GetCompactSurface();
+ }
+ 
++static void ScaleLedgePoints( IVP_Compact_Surface *pSurface, IVP_Compact_Ledge *pLedge, float flScale, CUtlVector<bool> &scaledPoints )
++{
++	IVP_Compact_Poly_Point *pPoints = pLedge->get_point_array();
++	const IVP_Compact_Triangle *pTri = pLedge->get_first_triangle();
++	for ( int i = 0; i < pLedge->get_n_triangles(); i++, pTri = pTri->get_next_tri() )
++	{
++		for ( int j = 0; j < 3; j++ )
++		{
++			IVP_Compact_Poly_Point *pPoint = &pPoints[pTri->get_edge( j )->get_start_point_index()];
++			int slot = ( (char *)pPoint - (char *)pSurface ) / sizeof( IVP_Compact_Poly_Point );
++			if ( scaledPoints[slot] )
++				continue;
++
++			scaledPoints[slot] = true;
++			for ( int k = 0; k < 3; k++ )
++			{
++				pPoint->k[k] *= flScale;
++			}
++		}
++	}
++}
++
++static void ScaleLedgetree_r( IVP_Compact_Surface *pSurface, IVP_Compact_Ledgetree_Node *pNode, float flScale, CUtlVector<bool> &scaledPoints )
++{
++	for ( int k = 0; k < 3; k++ )
++	{
++		pNode->center.k[k] *= flScale;
++	}
++	pNode->radius *= flScale;
++
++	IVP_Compact_Ledge *pLedge = const_cast<IVP_Compact_Ledge *>( pNode->get_compact_hull() );
++	if ( pLedge )
++	{
++		ScaleLedgePoints( pSurface, pLedge, flScale, scaledPoints );
++	}
++
++	if ( !pNode->is_terminal() )
++	{
++		ScaleLedgetree_r( pSurface, const_cast<IVP_Compact_Ledgetree_Node *>( pNode->left_son() ), flScale, scaledPoints );
++		ScaleLedgetree_r( pSurface, const_cast<IVP_Compact_Ledgetree_Node *>( pNode->right_son() ), flScale, scaledPoints );
++	}
++}
++
++static IVP_Compact_Surface *DuplicateAndScaleSurface( const IVP_Compact_Surface *pSource, float flScale )
++{
++	int size = pSource->get_size();
++	IVP_Compact_Surface *pSurface = (IVP_Compact_Surface *)ivp_malloc_aligned( size, 16 );
++	memcpy( pSurface, pSource, size );
++
++	for ( int k = 0; k < 3; k++ )
++	{
++		pSurface->mass_center.k[k] *= flScale;
++		pSurface->rotation_inertia.k[k] *= flScale * flScale;
++	}
++	pSurface->upper_limit_radius *= flScale;
++
++	CUtlVector<bool> scaledPoints;
++	scaledPoints.SetCount( size / sizeof( IVP_Compact_Poly_Point ) + 1 );
++	scaledPoints.FillWithValue( false );
++	ScaleLedgetree_r( pSurface, const_cast<IVP_Compact_Ledgetree_Node *>( pSurface->get_compact_ledge_tree_root() ), flScale, scaledPoints );
++	return pSurface;
++}
++
+ IVP_SurfaceManager *CreateSurfaceManager( const CPhysCollide *pCollisionModel, short &collideType )
+ {
+ 	return pCollisionModel ? pCollisionModel->CreateSurfaceManager( collideType ) : NULL;
+@@ -480,11 +544,11 @@ CPhysCollideCompactSurface::CPhysCollideCompactSurface( const compactsurfacehead
+ 	m_orthoAreas = pHeader->dragAxisAreas;
+ }
+ 
+-CPhysCollideCompactSurface::CPhysCollideCompactSurface( IVP_Compact_Surface *pSurface )
++CPhysCollideCompactSurface::CPhysCollideCompactSurface( IVP_Compact_Surface *pSurface, int index )
+ {
+ 	m_pCompactSurface = pSurface;
+ 	pSurface->dummy[2] = IVP_COMPACT_SURFACE_ID;
+-	m_pCompactSurface->dummy[0] = 0;
++	m_pCompactSurface->dummy[0] = index;
+ 	m_orthoAreas.Init(1,1,1);
+ 	InitCollideMap();
+ }
+@@ -1694,6 +1758,34 @@ void CPhysicsCollision::VCollideUnload( vcollide_t *pVCollide )
+ 	memset( pVCollide, 0, sizeof(*pVCollide) );
+ }
+ 
++void CPhysicsCollision::DuplicateAndScale( vcollide_t *pOut, const vcollide_t *pIn, float flScale )
++{
++	memset( pOut, 0, sizeof(*pOut) );
++	pOut->solidCount = pIn->solidCount;
++	pOut->isPacked = pIn->isPacked;
++	pOut->descSize = pIn->descSize;
++	pOut->solids = new CPhysCollide *[pIn->solidCount];
++
++	for ( int i = 0; i < pIn->solidCount; i++ )
++	{
++		pOut->solids[i] = NULL;
++		const CPhysCollide *pSolid = pIn->solids[i];
++		if ( !pSolid )
++			continue;
++
++		IVP_Compact_Surface *pSurface = DuplicateAndScaleSurface( pSolid->GetCompactSurface(), flScale );
++		pOut->solids[i] = new CPhysCollideCompactSurface( pSurface, pSolid->GetVCollideIndex() );
++		pOut->solids[i]->SetOrthographicAreas( pSolid->GetOrthographicAreas() );
++	}
++
++	if ( pIn->pKeyValues )
++	{
++		int keySize = V_strlen( pIn->pKeyValues ) + 1;
++		pOut->pKeyValues = new char[keySize];
++		memcpy( pOut->pKeyValues, pIn->pKeyValues, keySize );
++	}
++}
++
+ // begins parsing a vcollide.  NOTE: This keeps pointers to the vcollide_t
+ // If you delete the vcollide_t and call members of IVCollideParse, it will crash
+ IVPhysicsKeyParser *CPhysicsCollision::VPhysicsKeyParserCreate( const char *pKeyData )
+diff --git a/vphysics/physics_material.cpp b/vphysics/physics_material.cpp
+index a0e6ee2f..4129af76 100755
+--- a/vphysics/physics_material.cpp
++++ b/vphysics/physics_material.cpp
+@@ -14,6 +14,7 @@
+ #include "tier1/strtools.h" 
+ #include "vcollide_parse_private.h"
+ #include "ctype.h"
++#include "isaverestore.h"
+ 
+ // memdbgon must be the last include file in a .cpp file!!!
+ #include "tier0/memdbgon.h"
+@@ -129,6 +130,7 @@ public:
+ 	virtual const char *GetString( unsigned short stringTableIndex ) const;
+ 	virtual const char *GetPropName( int surfaceDataIndex ) const;
+ 	virtual void SetWorldMaterialIndexTable( int *pMapArray, int mapSize );
++	virtual ISaveRestoreOps *GetMaterialIndexDataOps() const;
+ 	virtual int RemapIVPMaterialIndex( int ivpMaterialIndex ) const
+ 	{
+ 		return m_ivpManager.RemapIVPMaterialIndex( ivpMaterialIndex );
+@@ -176,6 +178,47 @@ EXPOSE_SINGLE_INTERFACE_GLOBALVAR(CPhysicsSurfaceProps, IPhysicsSurfaceProps, VP
+ IPhysicsSurfacePropsInternal *physprops = &g_SurfaceDatabase;
+ 
+ 
++class CMaterialIndexDataOps : public CDefSaveRestoreOps
++{
++public:
++	virtual void Save( const SaveRestoreFieldInfo_t &fieldInfo, ISave *pSave )
++	{
++		const char *pName = g_SurfaceDatabase.GetPropName( *(int *)fieldInfo.pField );
++		if ( !pName )
++		{
++			pName = "default";
++		}
++		int length = V_strlen( pName ) + 1;
++		pSave->WriteInt( &length );
++		pSave->WriteString( pName );
++	}
++
++	virtual void Restore( const SaveRestoreFieldInfo_t &fieldInfo, IRestore *pRestore )
++	{
++		char name[1024];
++		int length = pRestore->ReadInt();
++		pRestore->ReadString( name, sizeof( name ), length );
++		*(int *)fieldInfo.pField = MAX( g_SurfaceDatabase.GetSurfaceIndex( name ), 0 );
++	}
++
++	virtual bool IsEmpty( const SaveRestoreFieldInfo_t &fieldInfo )
++	{
++		return *(int *)fieldInfo.pField == 0;
++	}
++
++	virtual void MakeEmpty( const SaveRestoreFieldInfo_t &fieldInfo )
++	{
++		*(int *)fieldInfo.pField = 0;
++	}
++};
++
++static CMaterialIndexDataOps g_MaterialIndexDataOps;
++
++ISaveRestoreOps *CPhysicsSurfaceProps::GetMaterialIndexDataOps() const
++{
++	return &g_MaterialIndexDataOps;
++}
++
+ const char *CSurface::get_name()
+ {
+ 	return g_SurfaceDatabase.GetNameString( m_name );
+@@ -532,11 +575,11 @@ int CPhysicsSurfaceProps::ParseSurfaceData( const char *pFileName, const char *p
+                 }
+ 				else if ( !strcmpi( key, "penetrationmodifier" ) )
+                 {
+-				    prop.data.game.penetrationModifier = m_strings.AddString( value );
++				    prop.data.game.penetrationModifier = atof( value );
+                 }
+ 				else if ( !strcmpi( key, "damagemodifier" ) )
+                 {
+-				    prop.data.game.damageModifier = m_strings.AddString( value );
++				    prop.data.game.damageModifier = atof( value );
+                 }
+ 				// lwss end
+ 				else if ( !strcmpi( key, "impactsoft" ) )
+diff --git a/vphysics/vcollide_parse.cpp b/vphysics/vcollide_parse.cpp
+index a1b28264..6934ef74 100755
+--- a/vphysics/vcollide_parse.cpp
++++ b/vphysics/vcollide_parse.cpp
+@@ -1021,7 +1021,7 @@ const char *ParseKeyvalue( const char *pBuffer, char (&key)[MAX_KEYVALUE], char
+ 	// Make sure value is always null-terminated.
+ 	value[0] = 0;
+ 
+-	pBuffer = ParseFile( pBuffer, key, NULL );
++	pBuffer = ParseFile( pBuffer, key, sizeof( key ), NULL );
+ 
+ 	// no value on a close brace
+ 	if ( key[0] == '}' && key[1] == 0 )
+@@ -1032,7 +1032,7 @@ const char *ParseKeyvalue( const char *pBuffer, char (&key)[MAX_KEYVALUE], char
+ 
+ 	Q_strlower( key );
+ 	
+-	pBuffer = ParseFile( pBuffer, value, NULL );
++	pBuffer = ParseFile( pBuffer, value, sizeof( value ), NULL );
+ 
+ 	Q_strlower( value );
+ 
