@@ -75,7 +75,7 @@
 +				for ( unsigned q = 0; q + 2 < csarmTot; q += csarmStep ) { cr += b[q]; cg += b[q+1]; cb += b[q+2]; ++cnt; }
 +				fprintf( csarmF, "TBIND s%u tex=%p glm=%p w=%u h=%u fmt=0x%x tot=%u avg=%.1f,%.1f,%.1f label=%s\n",
 +					(unsigned)Stage, (void*)pTexture, (void*)csarmT,
-+					(unsigned)csarmT->m_layout->m_xSize, (unsigned)csarmT->m_layout->m_ySize,
++					(unsigned)csarmT->m_layout->m_key.m_xSize, (unsigned)csarmT->m_layout->m_key.m_ySize,
 +					(unsigned)csarmT->m_layout->m_key.m_texFormat, csarmTot,
 +					cnt ? cr/cnt : -1.f, cnt ? cg/cnt : -1.f, cnt ? cb/cnt : -1.f,
 +					csarmT->m_debugLabel ? csarmT->m_debugLabel : "?" );
