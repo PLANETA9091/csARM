@@ -48,7 +48,6 @@
  	GL_BATCH_PERF_CALL_TIMER;
  	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
  	Assert( Stage < GetTotalSamplerCount() );
-
 --- a/public/togl/dxabstract.h
 +++ b/public/togl/dxabstract.h
 @@ -8,6 +8,7 @@
@@ -59,19 +58,38 @@
  #include "togl/rendermechanism.h"
  
  #include "tier0/platform.h"
-@@ -848,6 +849,11 @@
+@@ -848,6 +849,30 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,
  	Assert( Stage < GetTotalSamplerCount() );
  	m_textures[Stage] = pTexture;
  	m_ctx->SetSamplerTex( Stage, pTexture ? pTexture->m_tex : NULL );
 +	{ static unsigned csarmBindN = 0;
-+	  if ( ( Stage <= 1 ) && ( ( ++csarmBindN & 63 ) == 1 ) ) {
++	  if ( ( Stage <= 1 ) && ( ( ++csarmBindN & 15 ) == 1 ) && pTexture && pTexture->m_tex ) {
++		CGLMTex *csarmT = pTexture->m_tex;
 +		FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
-+		if ( csarmF ) { fprintf( csarmF, "TBIND s%u tex=%p glm=%p\n", (unsigned)Stage, (void*)pTexture, pTexture ? (void*)pTexture->m_tex : NULL ); fclose( csarmF ); }
++		if ( csarmF ) {
++			if ( csarmT->m_backing && csarmT->m_layout && csarmT->m_layout->m_storageTotalSize > 65536 ) {
++				unsigned csarmTot = (unsigned)csarmT->m_layout->m_storageTotalSize;
++				const unsigned char *b = (const unsigned char *)csarmT->m_backing;
++				unsigned csarmStep = ( csarmTot / 3 / 4096 ) * 3; if ( csarmStep < 3 ) csarmStep = 3;
++				double cr=0,cg=0,cb=0; unsigned cnt=0;
++				for ( unsigned q = 0; q + 2 < csarmTot; q += csarmStep ) { cr += b[q]; cg += b[q+1]; cb += b[q+2]; ++cnt; }
++				fprintf( csarmF, "TBIND s%u tex=%p glm=%p w=%u h=%u fmt=0x%x tot=%u avg=%.1f,%.1f,%.1f label=%s\n",
++					(unsigned)Stage, (void*)pTexture, (void*)csarmT,
++					(unsigned)csarmT->m_layout->m_xSize, (unsigned)csarmT->m_layout->m_ySize,
++					(unsigned)csarmT->m_layout->m_key.m_texFormat, csarmTot,
++					cnt ? cr/cnt : -1.f, cnt ? cg/cnt : -1.f, cnt ? cb/cnt : -1.f,
++					csarmT->m_debugLabel ? csarmT->m_debugLabel : "?" );
++			} else {
++				fprintf( csarmF, "TBIND s%u tex=%p glm=%p NOBACK label=%s\n", (unsigned)Stage, (void*)pTexture, (void*)csarmT,
++					( csarmT && csarmT->m_debugLabel ) ? csarmT->m_debugLabel : "?" );
++			}
++			fclose( csarmF );
++		}
 +	  } }
  	return S_OK;
  #endif
  }
-@@ -1337,7 +1343,22 @@
+@@ -1337,7 +1362,22 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShaderConstantF
  	TOGL_NULL_DEVICE_CHECK;
  	Assert( GetCurrentOwnerThreadId() == ThreadGetCurrentId() );
  	m_ctx->SetProgramParametersF( kGLMFragmentProgram, StartRegister, (float *)pConstantData, Vector4fCount );
@@ -95,10 +113,9 @@
  #endif
  }
  
-
 --- a/togl/cglmtex.cpp
 +++ b/togl/cglmtex.cpp
-@@ -704,7 +704,12 @@
+@@ -704,7 +704,12 @@ CGLMTex::CGLMTex( GLMContext *ctx, GLMTexLayout *layout, uint levels, const char
  		
  	// note layout requested
  	m_layout = layout;
@@ -112,7 +129,7 @@
  	
  	m_nSamplerType = SAMPLER_TYPE_UNUSED;
  	switch ( m_texGLTarget )
-@@ -1347,6 +1352,24 @@
+@@ -1347,6 +1352,44 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
  					gGL->glPixelStorei( GL_UNPACK_SKIP_PIXELS, 0 );
  					gGL->glPixelStorei( GL_UNPACK_SKIP_ROWS, 0 );
  
@@ -128,6 +145,26 @@
 +				fclose( csarmF );
 +			}
 +		}
++		{ // csarm r398: whole-slice channel average at sub upload
++			static unsigned csarmSubN = 0; ++csarmSubN;
++			if ( csarmSubN <= 40 ) {
++				unsigned csarmTot = (unsigned)slice->m_storageSize;
++				unsigned csarmBpp = ( m_layout->m_key.m_texFormat == 1 ) ? 3 : 4;
++				const unsigned char *b = (const unsigned char *)sliceAddress;
++				unsigned csarmStep = ( csarmTot / csarmBpp / 4096 ) * csarmBpp; if ( csarmStep < csarmBpp ) csarmStep = csarmBpp;
++				double cr=0,cg=0,cb=0; unsigned cnt=0;
++				for ( unsigned q = 0; q + csarmBpp - 1 < csarmTot; q += csarmStep ) { cr += b[q]; cg += b[q+1]; cb += b[q+2]; ++cnt; }
++				FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++				if ( csarmF ) {
++					fprintf( csarmF, "TEXFULLSUB n=%u tex=%p %ux%u fmt=0x%x avg=%.1f,%.1f,%.1f label=%s\n",
++						csarmSubN, (void*)this, (unsigned)slice->m_xSize, (unsigned)slice->m_ySize,
++						(unsigned)m_layout->m_key.m_texFormat,
++						cnt ? cr/cnt : -1.f, cnt ? cg/cnt : -1.f, cnt ? cb/cnt : -1.f,
++						m_debugLabel ? m_debugLabel : "?" );
++					fclose( csarmF );
++				}
++			}
++		}
 +		{ static unsigned csarmSubN = 0;
 +		  if ( ( ++csarmSubN & 15 ) == 1 ) {
 +			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
@@ -137,11 +174,10 @@
  						/*
  							//http://www.opengl.org/sdk/docs/man/xhtml/glTexSubImage2D.xml
  							glTexSubImage2D(	target,
-@@ -1397,7 +1419,20 @@
+@@ -1397,9 +1440,42 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
  					}
  
  					m_sliceFlags[ desc->m_sliceIndex ] |= kSliceValid; // for next time, we can subimage..
--				}
 +
 +	if ( sliceAddress && ( m_layout->m_key.m_texFormat == 1 || m_layout->m_key.m_texFormat == 3 ) && slice->m_xSize >= 512 && slice->m_ySize >= 512 ) {
 +		static unsigned csarmAtlasN = 0;
@@ -155,11 +191,32 @@
 +				fclose( csarmF );
 +			}
 +		}
-+	}				}
++		{ // csarm r398: whole-slice channel average at full upload
++			static unsigned csarmFullN = 0; ++csarmFullN;
++			if ( csarmFullN <= 40 ) {
++				unsigned csarmTot = (unsigned)slice->m_storageSize;
++				unsigned csarmBpp = ( m_layout->m_key.m_texFormat == 1 ) ? 3 : 4;
++				const unsigned char *b = (const unsigned char *)sliceAddress;
++				unsigned csarmStep = ( csarmTot / csarmBpp / 4096 ) * csarmBpp; if ( csarmStep < csarmBpp ) csarmStep = csarmBpp;
++				double cr=0,cg=0,cb=0; unsigned cnt=0;
++				for ( unsigned q = 0; q + csarmBpp - 1 < csarmTot; q += csarmStep ) { cr += b[q]; cg += b[q+1]; cb += b[q+2]; ++cnt; }
++				FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++				if ( csarmF ) {
++					fprintf( csarmF, "TEXFULL n=%u tex=%p %ux%u fmt=0x%x tot=%u avg=%.1f,%.1f,%.1f label=%s\n",
++						csarmFullN, (void*)this, (unsigned)slice->m_xSize, (unsigned)slice->m_ySize,
++						(unsigned)m_layout->m_key.m_texFormat, csarmTot,
++						cnt ? cr/cnt : -1.f, cnt ? cg/cnt : -1.f, cnt ? cb/cnt : -1.f,
++						m_debugLabel ? m_debugLabel : "?" );
++					fclose( csarmF );
+ 				}
  			}
  		}
++	}				}
++			}
++		}
  		break;
-
+ 			
+ 		case GL_TEXTURE_3D:
 --- a/materialsystem/cmaterial.cpp
 +++ b/materialsystem/cmaterial.cpp
 @@ -2178,12 +2178,25 @@
