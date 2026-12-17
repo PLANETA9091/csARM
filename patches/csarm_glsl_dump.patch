@@ -400,3 +400,154 @@
  	DynamicCmdsOut.End();
  	ShaderApiFast( pShaderAPI )->ExecuteCommandBuffer( DynamicCmdsOut.Base() );
  
+--- a/togl/glmgr_flush.inl
++++ b/togl/glmgr_flush.inl
+@@ -1,10 +1,4 @@
+ // BE VERY VERY CAREFUL what you do in these function. They are extremely hot, and calling the wrong GL API's in here will crush perf. (especially on NVidia threaded drivers).
+-#ifdef __ANDROID__
+-#include <android/log.h>
+-#define CSARM_TOGL2(...) __android_log_print( ANDROID_LOG_INFO, "CSARM_TOGL", __VA_ARGS__ )
+-#else
+-#define CSARM_TOGL2(...) ((void)0)
+-#endif
+ 
+ FORCEINLINE uint32 bitmix32(uint32 a)
+ {
+@@ -192,9 +186,6 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
+ #if GL_BATCH_TELEMETRY_ZONES
+ 			tmZone( TELEMETRY_LEVEL2, TMZF_NONE, "NewProgram" );
+ #endif
+-#ifdef __ANDROID__
+-			{ static int csarmP = 0; if (++csarmP <= 8 || (csarmP % 500) == 0) CSARM_TOGL2( "PAIRSEL#%d vp=%p fp=%p new=%p valid=%d bound=%p", csarmP, (void*)m_drawingProgram[ kGLMVertexProgram ], (void*)m_drawingProgram[ kGLMFragmentProgram ], (void*)pNewPair, pNewPair ? (int)pNewPair->m_valid : -1, (void*)m_pBoundPair ); }
+-#endif
+ 
+ 			if ( !pNewPair->m_valid )
+ 			{
+@@ -609,7 +600,27 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
+ 				tmZone( TELEMETRY_LEVEL2, TMZF_NONE, "PSUniformUpdate %u %u", firstDirtySlot, dirtySlotHighWater );
+ #endif
+ 
+-				gGL->glUniform4fv( m_pBoundPair->m_UniformBufferParams[kGLMFragmentProgram][firstDirtySlot], dirtySlotHighWater - firstDirtySlot, &m_programParamsF[kGLMFragmentProgram].m_values[firstDirtySlot][0] );
++			{ // csarm r397: probe fragment param upload (shadow -> pair)
++				static unsigned csarmFl = 0; ++csarmFl;
++				bool csarmCov = ( firstDirtySlot <= 12 ) && ( dirtySlotHighWater > 12 );
++				if ( ( ( csarmFl & 31 ) == 1 ) || csarmCov )
++				{
++					FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++					if ( csarmF )
++					{
++						int csarmLoc12 = ( 12 < m_pBoundPair->m_NumUniformBufferParams[kGLMFragmentProgram] ) ? m_pBoundPair->m_UniformBufferParams[kGLMFragmentProgram][12] : -9999;
++						fprintf( csarmF, "PFLUSH pair=%p prog=%p hw=%d locPC=%d numUBP=%u loc12=%d rng=[%d,%d) v12=%.3f,%.3f,%.3f,%.3f\n",
++							(void*)m_pBoundPair, (void*)m_drawingProgram[kGLMFragmentProgram],
++							m_drawingProgram[kGLMFragmentProgram] ? m_drawingProgram[kGLMFragmentProgram]->m_descs[kGLMGLSL].m_highWater : -1,
++							fconstLoc, (unsigned)m_pBoundPair->m_NumUniformBufferParams[kGLMFragmentProgram],
++							csarmLoc12, firstDirtySlot, dirtySlotHighWater,
++							m_programParamsF[kGLMFragmentProgram].m_values[12][0], m_programParamsF[kGLMFragmentProgram].m_values[12][1],
++							m_programParamsF[kGLMFragmentProgram].m_values[12][2], m_programParamsF[kGLMFragmentProgram].m_values[12][3] );
++						fclose( csarmF );
++					}
++				}
++			}
++				gGL->glUniform4fv( m_pBoundPair->m_locFragmentParams + firstDirtySlot, dirtySlotHighWater - firstDirtySlot, &m_programParamsF[kGLMFragmentProgram].m_values[firstDirtySlot][0] );
+ 
+ 				GL_BATCH_PERF( m_nTotalPSUniformCalls++; )
+ 				GL_BATCH_PERF( m_nTotalPSUniformsSet += dirtySlotHighWater - firstDirtySlot; )
+--- a/togl/cglmprogram.cpp
++++ b/togl/cglmprogram.cpp
+@@ -1,10 +1,4 @@
+ //============ Copyright (c) Valve Corporation, All rights reserved. ============
+-#ifdef __ANDROID__
+-#include <android/log.h>
+-#define CSARM_TOGL2(...) __android_log_print( ANDROID_LOG_INFO, "CSARM_TOGL", __VA_ARGS__ )
+-#else
+-#define CSARM_TOGL2(...) ((void)0)
+-#endif
+ //
+ // cglmprogram.cpp
+ //
+@@ -333,18 +327,6 @@ void	CGLMProgram::CompileActiveSources	( void )
+ 	{
+ 		if (m_descs[i].m_textPresent)
+ 		{
+-#ifdef __ANDROID__
+-			// csARM round 64: gl4es has no working ARB program-string support -
+-			// its glProgramStringARB SEGVs (run #205: GLMContext ctor ->
+-			// CGLMProgram::Compile(kGLMARb) -> glProgramStringARB+533, SI_KERNEL).
+-			// The engine draws in GLSL anyway (GLMContext::GLMContext defaults
+-			// m_drawingLang to kGLMGLSL; -arbmode is never passed), so the ARB
+-			// descriptions are dead weight: skip the ARB compile entirely.
+-			if ( (EGLMProgramLang)i == kGLMARB )
+-			{
+-				continue;
+-			}
+-#endif // __ANDROID__
+ 			Compile( (EGLMProgramLang)i );
+ 		}
+ 	}
+@@ -755,7 +737,6 @@ bool CGLMProgram::CheckValidity( EGLMProgramLang lang )
+                 logString = (GLcharARB *)malloc(length * sizeof(GLcharARB));
+                 gGL->glGetInfoLogARB((GLhandleARB)glslDesc->m_object.glsl, length, &laux, logString);	
+ 			}
+-			CSARM_TOGL2( "CSARMPROG id=%u compiled=%d loglen=%d log=[%.400s]", (unsigned)glslDesc->m_object.glsl, compiled, (int)length, (length > 0 && logString) ? (const char*)logString : "(empty)" );
+ 			// we may not be able to check "native limits" stuff until link time. meh
+ 
+ 			if (!compiled)
+@@ -948,23 +929,11 @@ bool CGLMShaderPair::ValidateProgramPair()
+ 
+ 			m_valid = true;
+ 			m_revision++;
+-#ifdef __ANDROID__
+-			{ static int csarmV = 0; if (++csarmV <= 8 || (csarmV % 500) == 0) CSARM_TOGL2( "VALLINK#%d OK prog=%u", csarmV, (unsigned)m_program ); }
+-#endif
+ 		}
+ 		else
+ 		{
+ 			GLint length = 0;
+-#ifdef __ANDROID__
+-			{ static int csarmW = 0; if (++csarmW <= 8 || (csarmW % 500) == 0) CSARM_TOGL2( "VALLINK#%d FAIL prog=%u", csarmW, (unsigned)m_program ); }
+-#endif
+ 			GLint laux = 0;
+-			{
+-				GLint ll = 0; gGL->glGetObjectParameterivARB( m_program, GL_OBJECT_INFO_LOG_LENGTH_ARB, &ll );
+-				char lbuf[2048]; lbuf[0] = 0;
+-				if (ll > 0) gGL->glGetInfoLogARB( m_program, ll, &laux, lbuf );
+-				CSARM_TOGL2( "VALLINKLOG prog=%u len=%d log=[%s]", (unsigned)m_program, (int)ll, (ll > 0) ? lbuf : "(empty)" );
+-			}
+ 
+ 			// do some digging
+ 			gGL->glGetObjectParameterivARB( m_program, GL_OBJECT_INFO_LOG_LENGTH_ARB, &length );
+@@ -1057,6 +1026,24 @@ bool CGLMShaderPair::ValidateProgramPair()
+ 				}
+ 
+ 				m_NumUniformBufferParams[i] = j;
++				{ // csarm r397: log per-element uniform locations at pair link
++					static unsigned csarmPL = 0; ++csarmPL;
++					if ( csarmPL <= 32 )
++					{
++						FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++						if ( csarmF )
++						{
++							int csarmBase = ( i == kGLMFragmentProgram ) ? m_locFragmentParams : m_locVertexParams;
++							fprintf( csarmF, "PAIRLINK n=%u lang=%s prog=%u base=%d num=%u loc0=%d loc12=%d loc21=%d\n",
++								csarmPL, ( i == kGLMFragmentProgram ) ? "FS" : "VS", (unsigned)m_program,
++								csarmBase, (unsigned)j,
++								( j > 0 ) ? (int)m_UniformBufferParams[i][0] : -9999,
++								( j > 12 ) ? (int)m_UniformBufferParams[i][12] : -9999,
++								( j > 21 ) ? (int)m_UniformBufferParams[i][21] : -9999 );
++							fclose( csarmF );
++						}
++					}
++				}
+ 			}
+ 
+ 			m_locFragmentFakeSRGBEnable = gGL->glGetUniformLocationARB( m_program, "flSRGBWrite" );
+@@ -1481,9 +1468,6 @@ CGLMShaderPair	*CGLMShaderPairCache::SelectShaderPairInternal( CGLMProgram *vp,
+ 	newentry->m_pair = new CGLMShaderPair( m_ctx );
+ 	Assert( newentry->m_pair );
+ 	newentry->m_pair->SetProgramPair( vp, fp );
+-#ifdef __ANDROID__
+-	{ static int csarmQ = 0; if (++csarmQ <= 8 || (csarmQ % 500) == 0) CSARM_TOGL2( "PAIRNEW#%d vp=%p fp=%p", csarmQ, (void*)vp, (void*)fp ); }
+-#endif
+ 
+ 	if (loglevel >= 2)  // say a little bit more
+ 	{
