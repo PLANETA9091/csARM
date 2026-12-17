@@ -370,3 +370,33 @@
  				}
  				else
  				{
+--- a/materialsystem/stdshaders/lightmappedgeneric_dx9_helper.cpp
++++ b/materialsystem/stdshaders/lightmappedgeneric_dx9_helper.cpp
+@@ -1446,6 +1446,13 @@ void DrawLightmappedGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** params,
+ 			SET_DYNAMIC_PIXEL_SHADER_CMD( DynamicCmdsOut, lightmappedgeneric_ps20 );
+ 		}
+ 
++		// csarm r396: restore LMG lightmap modulation c12 per-draw. Generic shaders
++	// write fog params to reg 12 (PSREG_FOG_PARAMS = PSREG_CONSTANT_12 = 12) and
++	// the semi-static ScaleInW replay is too rare on the GL port, leaving fog
++	// garbage in c12 -> broken lightmap tint (red world). mod=$color2=(1,1,1)
++	// and flLScale=16 proven by PBC dumps, so c12 = (16,16,16,16).
++	{ float csarmC12[4] = { 16.0f, 16.0f, 16.0f, 16.0f };
++	  DynamicCmdsOut.SetPixelShaderConstant( 12, csarmC12, 1 ); }
+ 		DynamicCmdsOut.End();
+ #ifdef _PS3
+ 		ShaderApiFast( pShaderAPI )->SetPixelShaderFogParams( 11 );
+@@ -1482,6 +1489,13 @@ void DrawLightmappedGeneric_DX9_FastPath( int *dynVSIdx, int *dynPSIdx, CBaseVSS
+ 		DynamicCmdsOut.BindEnvCubemapTexture( pShader, SHADER_SAMPLER2, TEXTURE_BINDFLAGS_NONE, info.m_nEnvmap, info.m_nEnvmapFrame );
+ 	}
+ 
++	// csarm r396: restore LMG lightmap modulation c12 per-draw. Generic shaders
++	// write fog params to reg 12 (PSREG_FOG_PARAMS = PSREG_CONSTANT_12 = 12) and
++	// the semi-static ScaleInW replay is too rare on the GL port, leaving fog
++	// garbage in c12 -> broken lightmap tint (red world). mod=$color2=(1,1,1)
++	// and flLScale=16 proven by PBC dumps, so c12 = (16,16,16,16).
++	{ float csarmC12[4] = { 16.0f, 16.0f, 16.0f, 16.0f };
++	  DynamicCmdsOut.SetPixelShaderConstant( 12, csarmC12, 1 ); }
+ 	DynamicCmdsOut.End();
+ 	ShaderApiFast( pShaderAPI )->ExecuteCommandBuffer( DynamicCmdsOut.Base() );
+ 
