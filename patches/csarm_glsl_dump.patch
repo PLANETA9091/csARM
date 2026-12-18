@@ -144,7 +144,15 @@
  
 --- a/togl/cglmtex.cpp
 +++ b/togl/cglmtex.cpp
-@@ -704,7 +704,12 @@ CGLMTex::CGLMTex( GLMContext *ctx, GLMTexLayout *layout, uint levels, const char
+@@ -5,6 +5,7 @@
+ //===============================================================================
+ 
+ #include "togl/rendermechanism.h"
++#include <dlfcn.h>	// csarm r402: dlsym glGetTexImage for GPU-side lightmap readback
+ 
+ #include "tier0/icommandline.h"
+ #include "glmtexinlines.h"
+@@ -704,7 +705,12 @@ CGLMTex::CGLMTex( GLMContext *ctx, GLMTexLayout *layout, uint levels, const char
  		
  	// note layout requested
  	m_layout = layout;
@@ -158,10 +166,45 @@
  	
  	m_nSamplerType = SAMPLER_TYPE_UNUSED;
  	switch ( m_texGLTarget )
-@@ -1347,6 +1352,46 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
+@@ -1347,6 +1353,81 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
  					gGL->glPixelStorei( GL_UNPACK_SKIP_PIXELS, 0 );
  					gGL->glPixelStorei( GL_UNPACK_SKIP_ROWS, 0 );
  
++	{ // csarm r402: GPU-side readback of a 512x256 page right after upload -
++	  // what the shader will actually sample (gl4es decode of BGRA/REV etc.)
++	  static unsigned csarmRBN = 0;
++	  if ( ++csarmRBN <= 8 && slice->m_xSize == 512 && slice->m_ySize == 256 )
++	  {
++		typedef void (*csarmGetTex_t)( unsigned, int, unsigned, unsigned, void * );
++		static csarmGetTex_t csarmGetTex = (csarmGetTex_t)dlsym( RTLD_DEFAULT, "glGetTexImage" );
++		static unsigned char *csarmRB = NULL;
++		if ( csarmGetTex )
++		{
++			if ( !csarmRB ) csarmRB = (unsigned char *)malloc( 512 * 256 * 4 );
++			while ( glGetError() != GL_NO_ERROR ) {}
++			csarmGetTex( GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, csarmRB );
++			GLenum csarmErr = glGetError();
++			double csarmS[4] = {0,0,0,0};
++			for ( unsigned q = 0; q < 512 * 256; q += 4097 ) { csarmS[0]+=csarmRB[q*4]; csarmS[1]+=csarmRB[q*4+1]; csarmS[2]+=csarmRB[q*4+2]; csarmS[3]+=csarmRB[q*4+3]; }
++			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++			if ( csarmF )
++			{
++				fprintf( csarmF, "LMRB n=%u tfmt=0x%x int=%x df=%x dt=%x err=%x avg=%.1f,%.1f,%.1f,%.1f t0=%02x %02x %02x %02x | %02x %02x %02x %02x\n",
++					csarmRBN, (unsigned)m_layout->m_key.m_texFormat, (unsigned)m_layout->m_format->m_glIntFormat,
++					(unsigned)glDataFormat, (unsigned)glDataType, (unsigned)csarmErr,
++					csarmS[0]/125, csarmS[1]/125, csarmS[2]/125, csarmS[3]/125,
++					csarmRB[0], csarmRB[1], csarmRB[2], csarmRB[3],
++					csarmRB[4], csarmRB[5], csarmRB[6], csarmRB[7] );
++				fclose( csarmF );
++			}
++		}
++		else
++		{
++			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++			if ( csarmF ) { fprintf( csarmF, "LMRB nodlsym\n" ); fclose( csarmF ); }
++		}
++	  }
++	}
 +	if ( sliceAddress && ( m_layout->m_key.m_texFormat == 1 || m_layout->m_key.m_texFormat == 3 ) && slice->m_xSize >= 512 && slice->m_ySize >= 512 ) {
 +		static unsigned csarmAtlasN = 0;
 +		if ( csarmAtlasN < 6 ) {
@@ -205,11 +248,46 @@
  						/*
  							//http://www.opengl.org/sdk/docs/man/xhtml/glTexSubImage2D.xml
  							glTexSubImage2D(	target,
-@@ -1397,9 +1442,44 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
+@@ -1397,9 +1478,79 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
  					}
  
  					m_sliceFlags[ desc->m_sliceIndex ] |= kSliceValid; // for next time, we can subimage..
 +
++	{ // csarm r402: GPU-side readback of a 512x256 page right after upload -
++	  // what the shader will actually sample (gl4es decode of BGRA/REV etc.)
++	  static unsigned csarmRBN = 0;
++	  if ( ++csarmRBN <= 8 && slice->m_xSize == 512 && slice->m_ySize == 256 )
++	  {
++		typedef void (*csarmGetTex_t)( unsigned, int, unsigned, unsigned, void * );
++		static csarmGetTex_t csarmGetTex = (csarmGetTex_t)dlsym( RTLD_DEFAULT, "glGetTexImage" );
++		static unsigned char *csarmRB = NULL;
++		if ( csarmGetTex )
++		{
++			if ( !csarmRB ) csarmRB = (unsigned char *)malloc( 512 * 256 * 4 );
++			while ( glGetError() != GL_NO_ERROR ) {}
++			csarmGetTex( GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, csarmRB );
++			GLenum csarmErr = glGetError();
++			double csarmS[4] = {0,0,0,0};
++			for ( unsigned q = 0; q < 512 * 256; q += 4097 ) { csarmS[0]+=csarmRB[q*4]; csarmS[1]+=csarmRB[q*4+1]; csarmS[2]+=csarmRB[q*4+2]; csarmS[3]+=csarmRB[q*4+3]; }
++			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++			if ( csarmF )
++			{
++				fprintf( csarmF, "LMRB n=%u tfmt=0x%x int=%x df=%x dt=%x err=%x avg=%.1f,%.1f,%.1f,%.1f t0=%02x %02x %02x %02x | %02x %02x %02x %02x\n",
++					csarmRBN, (unsigned)m_layout->m_key.m_texFormat, (unsigned)m_layout->m_format->m_glIntFormat,
++					(unsigned)glDataFormat, (unsigned)glDataType, (unsigned)csarmErr,
++					csarmS[0]/125, csarmS[1]/125, csarmS[2]/125, csarmS[3]/125,
++					csarmRB[0], csarmRB[1], csarmRB[2], csarmRB[3],
++					csarmRB[4], csarmRB[5], csarmRB[6], csarmRB[7] );
++				fclose( csarmF );
++			}
++		}
++		else
++		{
++			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++			if ( csarmF ) { fprintf( csarmF, "LMRB nodlsym\n" ); fclose( csarmF ); }
++		}
++	  }
++	}
 +	if ( sliceAddress && ( m_layout->m_key.m_texFormat == 1 || m_layout->m_key.m_texFormat == 3 ) && slice->m_xSize >= 512 && slice->m_ySize >= 512 ) {
 +		static unsigned csarmAtlasN = 0;
 +		if ( csarmAtlasN < 6 ) {
