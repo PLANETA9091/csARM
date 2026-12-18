@@ -1,6 +1,6 @@
 --- a/togl/dxabstract.cpp
 +++ b/togl/dxabstract.cpp
-@@ -3924,7 +3924,26 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
+@@ -3924,7 +3924,36 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
  
  		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslPixelShaderOptions, nShadowDepthSamplerMask, nExclusiveShadowDepthSampler, nCentroidMask, pDebugLabel );
  	CSARM_TOGL( "CPS trans len=%u name=\"%s\" glsl=\"%.72s\"", (unsigned)tempbuf.TellMaxPut(), pShaderName ? pShaderName : "null", tempbuf.Base() ? (const char*)tempbuf.Base() : "" );
@@ -16,19 +16,29 @@
 +		// NaN-poisons the final modulate). Same-length in-place patch.
 +		if ( tempbuf.Base() )
 +		{
-+			char *csarmP = Q_strstr( tempbuf.Base(), "r0.w = 1.0 / r0.w;" );
-+			while ( csarmP )
++			char *csarmP = tempbuf.Base();
++			while ( *csarmP )
 +			{
-+				const char *csarmNew = "r0.w = 1.0        ;";
-+				for ( int csarmI = 0; csarmI < 19; csarmI++ )
-+					csarmP[csarmI] = csarmNew[csarmI];
-+				csarmP = Q_strstr( csarmP + 1, "r0.w = 1.0 / r0.w;" );
++				if ( csarmP[0] == 'r' && csarmP[1] == '0' && csarmP[2] == '.' &&
++					 csarmP[3] == 'w' && csarmP[4] == ' ' && csarmP[5] == '=' &&
++					 csarmP[6] == ' ' && csarmP[7] == '1' && csarmP[8] == '.' &&
++					 csarmP[9] == '0' && csarmP[10] == ' ' && csarmP[11] == '/' &&
++					 csarmP[12] == ' ' && csarmP[13] == 'r' && csarmP[14] == '0' &&
++					 csarmP[15] == '.' && csarmP[16] == 'w' && csarmP[17] == ';' )
++				{
++					const char *csarmNew = "r0.w = 1.0       ;";
++					for ( int csarmI = 0; csarmI < 18; csarmI++ )
++						csarmP[csarmI] = csarmNew[csarmI];
++					csarmP += 18;
++					continue;
++				}
++				csarmP++;
 +			}
 +		}
  		transbuf.PutString( (char*)tempbuf.Base() );
  		transbuf.PutString( "\n\n" );	// whitespace
  				
-@@ -4122,6 +4141,12 @@ HRESULT IDirect3DDevice9::SetPixelShaderNonInline(IDirect3DPixelShader9* pShader
+@@ -4122,6 +4151,12 @@ HRESULT IDirect3DDevice9::SetPixelShaderNonInline(IDirect3DPixelShader9* pShader
  
  HRESULT IDirect3DDevice9::SetPixelShaderConstantFNonInline(UINT StartRegister,CONST float* pConstantData,UINT Vector4fCount)
  {
@@ -41,7 +51,7 @@
  	GL_BATCH_PERF_CALL_TIMER;
  	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
  	TOGL_NULL_DEVICE_CHECK;
-@@ -4217,6 +4242,11 @@ HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVe
+@@ -4217,6 +4252,11 @@ HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVe
          
  	CSARM_TOGL( "CVS trans len=%u name=\"%s\" glsl=\"%.72s\"", (unsigned)tempbuf.TellMaxPut(), pShaderName ? pShaderName : "null", tempbuf.Base() ? (const char*)tempbuf.Base() : "" );
  		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslVertexShaderOptions, 0, -1, nCentroidMask, pDebugLabel );
@@ -53,7 +63,7 @@
  			
  		transbuf.PutString( (char*)tempbuf.Base() );
  		transbuf.PutString( "\n\n" );	// whitespace
-@@ -6533,6 +6563,10 @@ void IDirect3DDevice9::SetSamplerStatesNonInline(
+@@ -6533,6 +6573,10 @@ void IDirect3DDevice9::SetSamplerStatesNonInline(
  
  HRESULT IDirect3DDevice9::SetTextureNonInline(DWORD Stage,IDirect3DBaseTexture9* pTexture)
  {
