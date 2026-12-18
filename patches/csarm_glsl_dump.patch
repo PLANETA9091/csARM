@@ -16,7 +16,7 @@
 +		// NaN-poisons the final modulate). Same-length in-place patch.
 +		if ( tempbuf.Base() )
 +		{
-+			char *csarmP = tempbuf.Base();
++			char *csarmP = (char *)tempbuf.Base();
 +			while ( *csarmP )
 +			{
 +				if ( csarmP[0] == 'r' && csarmP[1] == '0' && csarmP[2] == '.' &&
