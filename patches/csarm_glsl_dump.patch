@@ -58,7 +58,7 @@
  #include "togl/rendermechanism.h"
  
  #include "tier0/platform.h"
-@@ -848,6 +849,30 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,
+@@ -848,6 +849,32 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,
  	Assert( Stage < GetTotalSamplerCount() );
  	m_textures[Stage] = pTexture;
  	m_ctx->SetSamplerTex( Stage, pTexture ? pTexture->m_tex : NULL );
@@ -73,11 +73,13 @@
 +				unsigned csarmStep = ( csarmTot / 3 / 4096 ) * 3; if ( csarmStep < 3 ) csarmStep = 3;
 +				double cr=0,cg=0,cb=0; unsigned cnt=0;
 +				for ( unsigned q = 0; q + 2 < csarmTot; q += csarmStep ) { cr += b[q]; cg += b[q+1]; cb += b[q+2]; ++cnt; }
-+				fprintf( csarmF, "TBIND s%u tex=%p glm=%p w=%u h=%u fmt=0x%x tot=%u avg=%.1f,%.1f,%.1f label=%s\n",
++				fprintf( csarmF, "TBIND s%u tex=%p glm=%p w=%u h=%u fmt=0x%x tot=%u avg=%.1f,%.1f,%.1f h0=%02x%02x%02x%02x%02x%02x%02x%02x h1=%02x%02x%02x%02x%02x%02x%02x%02x label=%s\n",
 +					(unsigned)Stage, (void*)pTexture, (void*)csarmT,
 +					(unsigned)csarmT->m_layout->m_key.m_xSize, (unsigned)csarmT->m_layout->m_key.m_ySize,
 +					(unsigned)csarmT->m_layout->m_key.m_texFormat, csarmTot,
 +					cnt ? cr/cnt : -1.f, cnt ? cg/cnt : -1.f, cnt ? cb/cnt : -1.f,
++					b[0],b[1],b[2],b[3],b[4],b[5],b[6],b[7],
++					b[8],b[9],b[10],b[11],b[12],b[13],b[14],b[15],
 +					csarmT->m_debugLabel ? csarmT->m_debugLabel : "?" );
 +			} else {
 +				fprintf( csarmF, "TBIND s%u tex=%p glm=%p NOBACK label=%s\n", (unsigned)Stage, (void*)pTexture, (void*)csarmT,
@@ -89,7 +91,7 @@
  	return S_OK;
  #endif
  }
-@@ -1337,7 +1362,22 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShaderConstantF
+@@ -1337,7 +1364,22 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShaderConstantF
  	TOGL_NULL_DEVICE_CHECK;
  	Assert( GetCurrentOwnerThreadId() == ThreadGetCurrentId() );
  	m_ctx->SetProgramParametersF( kGLMFragmentProgram, StartRegister, (float *)pConstantData, Vector4fCount );
@@ -129,7 +131,7 @@
  	
  	m_nSamplerType = SAMPLER_TYPE_UNUSED;
  	switch ( m_texGLTarget )
-@@ -1347,6 +1352,44 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
+@@ -1347,6 +1352,46 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
  					gGL->glPixelStorei( GL_UNPACK_SKIP_PIXELS, 0 );
  					gGL->glPixelStorei( GL_UNPACK_SKIP_ROWS, 0 );
  
@@ -156,10 +158,12 @@
 +				for ( unsigned q = 0; q + csarmBpp - 1 < csarmTot; q += csarmStep ) { cr += b[q]; cg += b[q+1]; cb += b[q+2]; ++cnt; }
 +				FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
 +				if ( csarmF ) {
-+					fprintf( csarmF, "TEXFULLSUB n=%u tex=%p %ux%u fmt=0x%x avg=%.1f,%.1f,%.1f label=%s\n",
++					const unsigned char *hb = (const unsigned char *)sliceAddress;
++				fprintf( csarmF, "TEXFULLSUB n=%u tex=%p %ux%u fmt=0x%x intfmt=%s avg=%.1f,%.1f,%.1f h0=%02x%02x%02x%02x%02x%02x%02x%02x label=%s\n",
 +						csarmSubN, (void*)this, (unsigned)slice->m_xSize, (unsigned)slice->m_ySize,
-+						(unsigned)m_layout->m_key.m_texFormat,
++						(unsigned)m_layout->m_key.m_texFormat, GLMDecode( eGL_ENUM, intformat ),
 +						cnt ? cr/cnt : -1.f, cnt ? cg/cnt : -1.f, cnt ? cb/cnt : -1.f,
++						hb[0],hb[1],hb[2],hb[3],hb[4],hb[5],hb[6],hb[7],
 +						m_debugLabel ? m_debugLabel : "?" );
 +					fclose( csarmF );
 +				}
@@ -174,7 +178,7 @@
  						/*
  							//http://www.opengl.org/sdk/docs/man/xhtml/glTexSubImage2D.xml
  							glTexSubImage2D(	target,
-@@ -1397,9 +1440,42 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
+@@ -1397,9 +1442,44 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
  					}
  
  					m_sliceFlags[ desc->m_sliceIndex ] |= kSliceValid; // for next time, we can subimage..
@@ -202,10 +206,12 @@
 +				for ( unsigned q = 0; q + csarmBpp - 1 < csarmTot; q += csarmStep ) { cr += b[q]; cg += b[q+1]; cb += b[q+2]; ++cnt; }
 +				FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
 +				if ( csarmF ) {
-+					fprintf( csarmF, "TEXFULL n=%u tex=%p %ux%u fmt=0x%x tot=%u avg=%.1f,%.1f,%.1f label=%s\n",
++					const unsigned char *hb = (const unsigned char *)sliceAddress;
++				fprintf( csarmF, "TEXFULL n=%u tex=%p %ux%u fmt=0x%x intfmt=%s tot=%u avg=%.1f,%.1f,%.1f h0=%02x%02x%02x%02x%02x%02x%02x%02x label=%s\n",
 +						csarmFullN, (void*)this, (unsigned)slice->m_xSize, (unsigned)slice->m_ySize,
-+						(unsigned)m_layout->m_key.m_texFormat, csarmTot,
++						(unsigned)m_layout->m_key.m_texFormat, GLMDecode( eGL_ENUM, intformat ), csarmTot,
 +						cnt ? cr/cnt : -1.f, cnt ? cg/cnt : -1.f, cnt ? cb/cnt : -1.f,
++						hb[0],hb[1],hb[2],hb[3],hb[4],hb[5],hb[6],hb[7],
 +						m_debugLabel ? m_debugLabel : "?" );
 +					fclose( csarmF );
  				}
@@ -337,21 +343,27 @@
  #include "materialsystem/imaterialsystem.h"
  #include "materialsystem/itexture.h"
  #include "imaterialinternal.h"
-@@ -8091,6 +8093,21 @@ FORCEINLINE void CShaderAPIDx8::SetPixelShaderConstantInternal( int nStartConst,
+@@ -8100,6 +8102,27 @@ FORCEINLINE void CShaderAPIDx8::SetPixelShaderConstantInternal( int nStartConst,
  
  void CShaderAPIDx8::SetPixelShaderConstant( int var, float const* pVec, int numVecs, bool bForce )
  {
-+	// csarm r395: catch direct API c12 writes
-+	if ( var == 12 )
++	// csarm r399: catch direct API writes to 12 and any block covering 29-31
++	if ( var == 12 || ( var >= 29 && var <= 31 ) )
 +	{
 +		static int s_nApiDump = 0;
-+		if ( s_nApiDump++ < 24 )
++		if ( s_nApiDump++ < 80 )
 +		{
 +			FILE *f = fopen( "csarm_bind.txt", "a" );
 +			if ( f )
 +			{
-+				fprintf( f, "API[%02d] reg=12 n=%d v=[%.3f %.3f %.3f %.3f]\n",
-+					s_nApiDump, numVecs, pVec[0], pVec[1], pVec[2], pVec[3] );
++				fprintf( f, "API[%02d] reg=%d n=%d v=[%.3f %.3f %.3f %.3f]\n",
++					s_nApiDump, var, numVecs, pVec[0], pVec[1], pVec[2], pVec[3] );
++				int csarmCov = var + numVecs;
++				for ( int csarmR = 29; csarmR <= 31 && csarmR < csarmCov; csarmR++ )
++				{
++					const float *cv = pVec + ( csarmR - var ) * 4;
++					fprintf( f, "APIR31 reg=%d c%d=[%.3f %.3f %.3f %.3f]\n", var, csarmR, cv[0], cv[1], cv[2], cv[3] );
++				}
 +				fclose( f );
 +			}
 +		}
@@ -359,21 +371,27 @@
  	SetPixelShaderConstantInternal( var, pVec, numVecs, bForce );
  }
  
-@@ -8400,6 +8417,21 @@ void CShaderAPIDx8::ExecuteCommandBuffer( uint8 *pCmdBuf )
+@@ -8409,6 +8432,27 @@ void CShaderAPIDx8::ExecuteCommandBuffer( uint8 *pCmdBuf )
  				int nNumConsts = GetData<int>( pCmdBuf + 2 * sizeof( int ) );
  				float const *pValues = reinterpret_cast< float const *> ( pCmdBuf + 3 * sizeof( int ) );
  				pCmdBuf += nNumConsts * 4 * sizeof( float ) + 3 * sizeof( int );
-+				// csarm r395: catch c12 writes from dynamic command buffer
-+				if ( nStartConst == 12 )
++				// csarm r399: catch CBC writes to 12 and any block covering 29-31
++				if ( nStartConst == 12 || ( nStartConst >= 29 && nStartConst <= 31 ) )
 +				{
 +					static int s_nCbcDump = 0;
-+					if ( s_nCbcDump++ < 24 )
++					if ( s_nCbcDump++ < 80 )
 +					{
 +						FILE *f = fopen( "csarm_bind.txt", "a" );
 +						if ( f )
 +						{
-+							fprintf( f, "CBC[%02d] reg=12 n=%d v=[%.3f %.3f %.3f %.3f]\n",
-+								s_nCbcDump, nNumConsts, pValues[0], pValues[1], pValues[2], pValues[3] );
++							fprintf( f, "CBC[%02d] reg=%d n=%d v=[%.3f %.3f %.3f %.3f]\n",
++								s_nCbcDump, nStartConst, nNumConsts, pValues[0], pValues[1], pValues[2], pValues[3] );
++							int csarmCov = nStartConst + nNumConsts;
++							for ( int csarmR = 29; csarmR <= 31 && csarmR < csarmCov; csarmR++ )
++							{
++								const float *cv = pValues + ( csarmR - nStartConst ) * 4;
++								fprintf( f, "CBCR31 reg=%d c%d=[%.3f %.3f %.3f %.3f]\n", nStartConst, csarmR, cv[0], cv[1], cv[2], cv[3] );
++							}
 +							fclose( f );
 +						}
 +					}
@@ -381,7 +399,7 @@
  				SetPixelShaderConstantInternal( nStartConst, pValues, nNumConsts, false );
  				break;
  			}
-@@ -9137,6 +9169,22 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
+@@ -9146,6 +9190,22 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
  					color[3] = scale;
  
  					SetPixelShaderConstantInternal( nReg, color.Base() );
@@ -404,7 +422,7 @@
  				}
  				else
  				{
-@@ -10226,6 +10274,22 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
+@@ -10235,6 +10295,22 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
  					color[3] = scale;
  
  					SetPixelShaderConstantInternal( nReg, color.Base() );
