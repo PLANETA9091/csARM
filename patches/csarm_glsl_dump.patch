@@ -84,7 +84,7 @@
  #include "togl/rendermechanism.h"
  
  #include "tier0/platform.h"
-@@ -848,6 +849,32 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,
+@@ -848,6 +849,34 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,
  	Assert( Stage < GetTotalSamplerCount() );
  	m_textures[Stage] = pTexture;
  	m_ctx->SetSamplerTex( Stage, pTexture ? pTexture->m_tex : NULL );
@@ -102,6 +102,8 @@
 +				fprintf( csarmF, "TBIND s%u tex=%p glm=%p w=%u h=%u fmt=0x%x tot=%u avg=%.1f,%.1f,%.1f h0=%02x%02x%02x%02x%02x%02x%02x%02x h1=%02x%02x%02x%02x%02x%02x%02x%02x label=%s\n",
 +					(unsigned)Stage, (void*)pTexture, (void*)csarmT,
 +					(unsigned)csarmT->m_layout->m_key.m_xSize, (unsigned)csarmT->m_layout->m_key.m_ySize,
++								 glex=%x/%x/%x,
++								 (unsigned)csarmT->m_layout->m_format->m_glIntFormat, (unsigned)csarmT->m_layout->m_format->m_glDataFormat, (unsigned)csarmT->m_layout->m_format->m_glDataType,
 +					(unsigned)csarmT->m_layout->m_key.m_texFormat, csarmTot,
 +					cnt ? cr/cnt : -1.f, cnt ? cg/cnt : -1.f, cnt ? cb/cnt : -1.f,
 +					b[0],b[1],b[2],b[3],b[4],b[5],b[6],b[7],
@@ -117,7 +119,7 @@
  	return S_OK;
  #endif
  }
-@@ -1337,7 +1364,22 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShaderConstantF
+@@ -1337,7 +1366,22 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShaderConstantF
  	TOGL_NULL_DEVICE_CHECK;
  	Assert( GetCurrentOwnerThreadId() == ThreadGetCurrentId() );
  	m_ctx->SetProgramParametersF( kGLMFragmentProgram, StartRegister, (float *)pConstantData, Vector4fCount );
@@ -507,7 +509,71 @@
  
 --- a/materialsystem/cmatlightmaps.cpp
 +++ b/materialsystem/cmatlightmaps.cpp
-@@ -992,6 +992,21 @@ void CMatLightmaps::BumpedLightmapBitsToPixelWriter_HDRF( float* pFloatImage, fl
+@@ -479,6 +479,19 @@ void CMatLightmaps::AllocateLightmapTexture( int lightmap )
+ 	Q_snprintf( debugName, sizeof( debugName ), "[lightmap %d]", lightmap );
+ 	
+ 	ImageFormat imageFormat;
++#ifdef __ANDROID__
++	// csarm r401: gl4es cannot upload 16bpc lightmap pages (GL_RGBA16 /
++	// GL_HALF_FLOAT unsupported -> 8-bit truncation of 16-bit words = bright
++	// red garbage on every world surface). Force the LDR RGBA8888 path: the
++	// byte writer stores raw light * 255, the bump ps30 shader needs no
++	// RGBScale-alpha decode (it divides by the bump-weight sum, ignores .a).
++	if ( HardwareConfig()->GetHDRType() != HDR_TYPE_NONE )
++	{
++		imageFormat = IMAGE_FORMAT_RGBA8888;
++		flags |= TEXTURE_CREATE_SRGB;
++		goto csarm_haveFormat;
++	}
++#endif
+ 	switch ( HardwareConfig()->GetHDRType() )
+ 	{
+ 	default:
+@@ -510,6 +523,7 @@ void CMatLightmaps::AllocateLightmapTexture( int lightmap )
+ 		imageFormat = IMAGE_FORMAT_RGBA16161616F;
+ 		break;
+ 	}
++csarm_haveFormat:;
+ 
+ #ifdef _PS3
+ 	// PS3 needs 16F textures...but the HDR_TYPE_FLOAT codepath has a lot of other baggage with it.  Just lie here.
+@@ -856,9 +870,27 @@ fltx4 ConvertLightmapColorToRGBScale( FLTX4 lightmapColor )
+ 
+ 
+ // write bumped lightmap update to LDR 8-bit lightmap
++// csarm r401: which writer branch fills the page + the float texel values
++static void csarmLMFDump( const char *tag, float *pFloatImage, int pixSize )
++{
++	static int s_nLmDump = 0;
++	if ( s_nLmDump++ < 12 )
++	{
++		FILE *f = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++		if ( f )
++		{
++			fprintf( f, "LMF[%02d] %s fi=(%.4f %.4f %.4f %.4f) nxt=(%.4f %.4f %.4f %.4f) fmtPix=%d\n",
++				s_nLmDump, tag, pFloatImage[0], pFloatImage[1], pFloatImage[2], pFloatImage[3],
++				pFloatImage[4], pFloatImage[5], pFloatImage[6], pFloatImage[7], pixSize );
++			fclose( f );
++		}
++	}
++}
++
+ void CMatLightmaps::BumpedLightmapBitsToPixelWriter_LDR( float* pFloatImage, float *pFloatImageBump1, float *pFloatImageBump2, 
+ 	float *pFloatImageBump3, int pLightmapSize[2], int pOffsetIntoLightmapPage[2], FloatBitMap_t *pfmOut )
+ {
++	csarmLMFDump( "BumpedLDR", pFloatImage, m_LightmapPixelWriter.GetPixelSize() );
+ 	const int nLightmapSize0 = pLightmapSize[0];
+ 	const int nLightmap0WriterSizeBytes = nLightmapSize0 * m_LightmapPixelWriter.GetPixelSize();
+ 	const int nRewindToNextPixel = -( ( nLightmap0WriterSizeBytes * 3 ) - m_LightmapPixelWriter.GetPixelSize() );
+@@ -937,6 +969,7 @@ void CMatLightmaps::BumpedLightmapBitsToPixelWriter_LDR( float* pFloatImage, flo
+ void CMatLightmaps::BumpedLightmapBitsToPixelWriter_HDRF( float* pFloatImage, float *pFloatImageBump1, float *pFloatImageBump2, 
+ 												 float *pFloatImageBump3, int pLightmapSize[2], int pOffsetIntoLightmapPage[2], FloatBitMap_t *pfmOut )
+ {
++	csarmLMFDump( "BumpedHDRF", pFloatImage, m_LightmapPixelWriter.GetPixelSize() );
+ 	if ( IsX360() )
+ 	{
+ 		// 360 does not support HDR float mode 
+@@ -992,6 +1025,21 @@ void CMatLightmaps::BumpedLightmapBitsToPixelWriter_HDRF( float* pFloatImage, fl
  					color[3][3] = alpha;
  				}
  
@@ -529,6 +595,22 @@
  				m_LightmapPixelWriter.WritePixelNoAdvanceF( color[0][0], color[0][1], color[0][2], color[0][3] );
  
  				m_LightmapPixelWriter.SkipBytes( nLightmap0WriterSizeBytes );
+@@ -1789,6 +1837,7 @@ void CMatLightmaps::BumpedLightmapBitsToPixelWriter_HDRI( float* RESTRICT pFloat
+ 
+ void CMatLightmaps::LightmapBitsToPixelWriter_LDR( float* pFloatImage, int pLightmapSize[2], int pOffsetIntoLightmapPage[2], FloatBitMap_t *pfmOut )
+ {
++	csarmLMFDump( "LmLDR", pFloatImage, m_LightmapPixelWriter.GetPixelSize() );
+ 	// non-HDR lightmap processing
+ 	float *pSrc = pFloatImage;
+ 	for( int t = 0; t < pLightmapSize[1]; ++t )
+@@ -1827,6 +1876,7 @@ void CMatLightmaps::LightmapBitsToPixelWriter_LDR( float* pFloatImage, int pLigh
+ 
+ void CMatLightmaps::LightmapBitsToPixelWriter_HDRF( float* pFloatImage, int pLightmapSize[2], int pOffsetIntoLightmapPage[2], FloatBitMap_t *pfmOut )
+ {
++	csarmLMFDump( "LmHDRF", pFloatImage, m_LightmapPixelWriter.GetPixelSize() );
+ 	if ( IsX360() )
+ 	{
+ 		// 360 does not support HDR float 
 --- a/togl/glmgr_flush.inl
 +++ b/togl/glmgr_flush.inl
 @@ -1,10 +1,4 @@
