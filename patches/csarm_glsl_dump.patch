@@ -1,18 +1,34 @@
 --- a/togl/dxabstract.cpp
 +++ b/togl/dxabstract.cpp
-@@ -3924,6 +3924,11 @@
+@@ -3924,7 +3924,26 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
  
  		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslPixelShaderOptions, nShadowDepthSamplerMask, nExclusiveShadowDepthSampler, nCentroidMask, pDebugLabel );
  	CSARM_TOGL( "CPS trans len=%u name=\"%s\" glsl=\"%.72s\"", (unsigned)tempbuf.TellMaxPut(), pShaderName ? pShaderName : "null", tempbuf.Base() ? (const char*)tempbuf.Base() : "" );
+-			
 +		{ static int csarmDumpP = 0;
 +		  if ( pShaderName && ++csarmDumpP <= 48 ) {
 +			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_glsl.txt", "a" );
 +			if ( csarmF ) { fprintf( csarmF, "===PS %s\n%s\n", pShaderName, tempbuf.Base() ? (const char*)tempbuf.Base() : "" ); fclose( csarmF ); }
 +		  } }
- 			
++
++		// csarm r400: neutralize the LMG bump-shader weight-sum divide
++		// (r0.w = dot of bump basis weights; 1/sum = inf for x-facing normals,
++		// NaN-poisons the final modulate). Same-length in-place patch.
++		if ( tempbuf.Base() )
++		{
++			char *csarmP = Q_strstr( tempbuf.Base(), "r0.w = 1.0 / r0.w;" );
++			while ( csarmP )
++			{
++				const char *csarmNew = "r0.w = 1.0        ;";
++				for ( int csarmI = 0; csarmI < 19; csarmI++ )
++					csarmP[csarmI] = csarmNew[csarmI];
++				csarmP = Q_strstr( csarmP + 1, "r0.w = 1.0 / r0.w;" );
++			}
++		}
  		transbuf.PutString( (char*)tempbuf.Base() );
  		transbuf.PutString( "\n\n" );	// whitespace
-@@ -4122,6 +4127,12 @@
+ 				
+@@ -4122,6 +4141,12 @@ HRESULT IDirect3DDevice9::SetPixelShaderNonInline(IDirect3DPixelShader9* pShader
  
  HRESULT IDirect3DDevice9::SetPixelShaderConstantFNonInline(UINT StartRegister,CONST float* pConstantData,UINT Vector4fCount)
  {
@@ -25,7 +41,7 @@
  	GL_BATCH_PERF_CALL_TIMER;
  	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
  	TOGL_NULL_DEVICE_CHECK;
-@@ -4217,6 +4228,11 @@
+@@ -4217,6 +4242,11 @@ HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVe
          
  	CSARM_TOGL( "CVS trans len=%u name=\"%s\" glsl=\"%.72s\"", (unsigned)tempbuf.TellMaxPut(), pShaderName ? pShaderName : "null", tempbuf.Base() ? (const char*)tempbuf.Base() : "" );
  		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslVertexShaderOptions, 0, -1, nCentroidMask, pDebugLabel );
@@ -37,7 +53,7 @@
  			
  		transbuf.PutString( (char*)tempbuf.Base() );
  		transbuf.PutString( "\n\n" );	// whitespace
-@@ -6533,6 +6549,10 @@
+@@ -6533,6 +6563,10 @@ void IDirect3DDevice9::SetSamplerStatesNonInline(
  
  HRESULT IDirect3DDevice9::SetTextureNonInline(DWORD Stage,IDirect3DBaseTexture9* pTexture)
  {
@@ -343,21 +359,23 @@
  #include "materialsystem/imaterialsystem.h"
  #include "materialsystem/itexture.h"
  #include "imaterialinternal.h"
-@@ -8100,6 +8102,27 @@ FORCEINLINE void CShaderAPIDx8::SetPixelShaderConstantInternal( int nStartConst,
+@@ -8100,6 +8102,29 @@ FORCEINLINE void CShaderAPIDx8::SetPixelShaderConstantInternal( int nStartConst,
  
  void CShaderAPIDx8::SetPixelShaderConstant( int var, float const* pVec, int numVecs, bool bForce )
  {
-+	// csarm r399: catch direct API writes to 12 and any block covering 29-31
++	// csarm r400: separate counters - c12 spam must not starve the 29-31 ambient probe
 +	if ( var == 12 || ( var >= 29 && var <= 31 ) )
 +	{
 +		static int s_nApiDump = 0;
-+		if ( s_nApiDump++ < 80 )
++		static int s_nApiDump31 = 0;
++		bool csarmIs31 = ( var >= 29 && var <= 31 );
++		if ( ( csarmIs31 ? s_nApiDump31++ : s_nApiDump++ ) < 80 )
 +		{
 +			FILE *f = fopen( "csarm_bind.txt", "a" );
 +			if ( f )
 +			{
 +				fprintf( f, "API[%02d] reg=%d n=%d v=[%.3f %.3f %.3f %.3f]\n",
-+					s_nApiDump, var, numVecs, pVec[0], pVec[1], pVec[2], pVec[3] );
++					csarmIs31 ? s_nApiDump31 : s_nApiDump, var, numVecs, pVec[0], pVec[1], pVec[2], pVec[3] );
 +				int csarmCov = var + numVecs;
 +				for ( int csarmR = 29; csarmR <= 31 && csarmR < csarmCov; csarmR++ )
 +				{
@@ -371,21 +389,23 @@
  	SetPixelShaderConstantInternal( var, pVec, numVecs, bForce );
  }
  
-@@ -8409,6 +8432,27 @@ void CShaderAPIDx8::ExecuteCommandBuffer( uint8 *pCmdBuf )
+@@ -8409,6 +8434,29 @@ void CShaderAPIDx8::ExecuteCommandBuffer( uint8 *pCmdBuf )
  				int nNumConsts = GetData<int>( pCmdBuf + 2 * sizeof( int ) );
  				float const *pValues = reinterpret_cast< float const *> ( pCmdBuf + 3 * sizeof( int ) );
  				pCmdBuf += nNumConsts * 4 * sizeof( float ) + 3 * sizeof( int );
-+				// csarm r399: catch CBC writes to 12 and any block covering 29-31
++				// csarm r400: separate counters for c12 vs 29-31
 +				if ( nStartConst == 12 || ( nStartConst >= 29 && nStartConst <= 31 ) )
 +				{
 +					static int s_nCbcDump = 0;
-+					if ( s_nCbcDump++ < 80 )
++					static int s_nCbcDump31 = 0;
++					bool csarmIs31 = ( nStartConst >= 29 && nStartConst <= 31 );
++					if ( ( csarmIs31 ? s_nCbcDump31++ : s_nCbcDump++ ) < 80 )
 +					{
 +						FILE *f = fopen( "csarm_bind.txt", "a" );
 +						if ( f )
 +						{
 +							fprintf( f, "CBC[%02d] reg=%d n=%d v=[%.3f %.3f %.3f %.3f]\n",
-+								s_nCbcDump, nStartConst, nNumConsts, pValues[0], pValues[1], pValues[2], pValues[3] );
++								csarmIs31 ? s_nCbcDump31 : s_nCbcDump, nStartConst, nNumConsts, pValues[0], pValues[1], pValues[2], pValues[3] );
 +							int csarmCov = nStartConst + nNumConsts;
 +							for ( int csarmR = 29; csarmR <= 31 && csarmR < csarmCov; csarmR++ )
 +							{
@@ -399,7 +419,7 @@
  				SetPixelShaderConstantInternal( nStartConst, pValues, nNumConsts, false );
  				break;
  			}
-@@ -9146,6 +9190,22 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
+@@ -9146,6 +9194,22 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
  					color[3] = scale;
  
  					SetPixelShaderConstantInternal( nReg, color.Base() );
@@ -422,7 +442,7 @@
  				}
  				else
  				{
-@@ -10235,6 +10295,22 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
+@@ -10235,6 +10299,22 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
  					color[3] = scale;
  
  					SetPixelShaderConstantInternal( nReg, color.Base() );
@@ -456,7 +476,7 @@
 +	// the semi-static ScaleInW replay is too rare on the GL port, leaving fog
 +	// garbage in c12 -> broken lightmap tint (red world). mod=$color2=(1,1,1)
 +	// and flLScale=16 proven by PBC dumps, so c12 = (16,16,16,16).
-+	{ float csarmC12[4] = { 16.0f, 16.0f, 16.0f, 16.0f };
++	{ float csarmC12[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
 +	  DynamicCmdsOut.SetPixelShaderConstant( 12, csarmC12, 1 ); }
  		DynamicCmdsOut.End();
  #ifdef _PS3
@@ -470,11 +490,35 @@
 +	// the semi-static ScaleInW replay is too rare on the GL port, leaving fog
 +	// garbage in c12 -> broken lightmap tint (red world). mod=$color2=(1,1,1)
 +	// and flLScale=16 proven by PBC dumps, so c12 = (16,16,16,16).
-+	{ float csarmC12[4] = { 16.0f, 16.0f, 16.0f, 16.0f };
++	{ float csarmC12[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
 +	  DynamicCmdsOut.SetPixelShaderConstant( 12, csarmC12, 1 ); }
  	DynamicCmdsOut.End();
  	ShaderApiFast( pShaderAPI )->ExecuteCommandBuffer( DynamicCmdsOut.Base() );
  
+--- a/materialsystem/cmatlightmaps.cpp
++++ b/materialsystem/cmatlightmaps.cpp
+@@ -992,6 +992,21 @@ void CMatLightmaps::BumpedLightmapBitsToPixelWriter_HDRF( float* pFloatImage, fl
+ 					color[3][3] = alpha;
+ 				}
+ 
++				// csarm r400: dump first texels of the float lightmap + writer output
++				{ static int s_nLmDump = 0;
++				  if ( s_nLmDump++ < 16 && s == 0 && t == 0 )
++				  {
++					FILE *f = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++					if ( f )
++					{
++						fprintf( f, "LMF[%02d] fi[0]=%.4f fi[1]=%.4f fi[2]=%.4f fi[3]=%.4f c0=(%.4f %.4f %.4f %.4f) fmtPix=%d\n",
++							s_nLmDump, pFloatImage[0], pFloatImage[1], pFloatImage[2], pFloatImage[3],
++							color[0][0], color[0][1], color[0][2], color[0][3],
++							(int)m_LightmapPixelWriter.GetPixelSize() );
++						fclose( f );
++					}
++				  } }
++
+ 				m_LightmapPixelWriter.WritePixelNoAdvanceF( color[0][0], color[0][1], color[0][2], color[0][3] );
+ 
+ 				m_LightmapPixelWriter.SkipBytes( nLightmap0WriterSizeBytes );
 --- a/togl/glmgr_flush.inl
 +++ b/togl/glmgr_flush.inl
 @@ -1,10 +1,4 @@
