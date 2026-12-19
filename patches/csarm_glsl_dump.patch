@@ -50,15 +50,15 @@
 +			const char *csarmIns = "\n\tvec4 csarmAlb = r0;\n\tvec4 csarmLgt = r1;";
 +			const char *csarmB = "gl_FragData[0].xyz = r0.www * r0.xyz + r1.yzw;";
 +			const char *csarmBNew = "if ( gl_FragCoord.x < 540.0 ) gl_FragData[0].xyz = csarmAlb.xyz;\n\telse gl_FragData[0].xyz = csarmLgt.xyz;";
-+			char *csarmHitA = strstr( tempbuf.Base(), csarmA );
-+			char *csarmHitB = strstr( tempbuf.Base(), csarmB );
++			char *csarmHitA = strstr( (const char *)tempbuf.Base(), csarmA );
++			char *csarmHitB = strstr( (const char *)tempbuf.Base(), csarmB );
 +			if ( csarmHitA && csarmHitB )
 +			{
-+				csarmSplit = (char *)malloc( strlen( tempbuf.Base() ) + 512 );
++				csarmSplit = (char *)malloc( strlen( (const char *)tempbuf.Base() ) + 512 );
 +				if ( csarmSplit )
 +				{
 +					char *csarmD = csarmSplit;
-+					const char *csarmS = tempbuf.Base();
++					const char *csarmS = (const char *)tempbuf.Base();
 +					size_t csarmN1 = ( csarmHitA - csarmS ) + strlen( csarmA );
 +					memcpy( csarmD, csarmS, csarmN1 ); csarmD += csarmN1; csarmS += csarmN1;
 +					size_t csarmNI = strlen( csarmIns );
