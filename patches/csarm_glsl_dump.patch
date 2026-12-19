@@ -50,8 +50,8 @@
 +			const char *csarmIns = "\n\tvec4 csarmAlb = r0;\n\tvec4 csarmLgt = r1;";
 +			const char *csarmB = "gl_FragData[0].xyz = r0.www * r0.xyz + r1.yzw;";
 +			const char *csarmBNew = "if ( gl_FragCoord.x < 540.0 ) gl_FragData[0].xyz = csarmAlb.xyz;\n\telse gl_FragData[0].xyz = csarmLgt.xyz;";
-+			char *csarmHitA = strstr( (const char *)tempbuf.Base(), csarmA );
-+			char *csarmHitB = strstr( (const char *)tempbuf.Base(), csarmB );
++			const char *csarmHitA = strstr( (const char *)tempbuf.Base(), csarmA );
++			const char *csarmHitB = strstr( (const char *)tempbuf.Base(), csarmB );
 +			if ( csarmHitA && csarmHitB )
 +			{
 +				csarmSplit = (char *)malloc( strlen( (const char *)tempbuf.Base() ) + 512 );
