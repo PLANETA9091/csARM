@@ -1,6 +1,6 @@
 --- a/togl/dxabstract.cpp
 +++ b/togl/dxabstract.cpp
-@@ -3924,8 +3924,81 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
+@@ -3924,8 +3924,97 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
  
  		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslPixelShaderOptions, nShadowDepthSamplerMask, nExclusiveShadowDepthSampler, nCentroidMask, pDebugLabel );
  	CSARM_TOGL( "CPS trans len=%u name=\"%s\" glsl=\"%.72s\"", (unsigned)tempbuf.TellMaxPut(), pShaderName ? pShaderName : "null", tempbuf.Base() ? (const char*)tempbuf.Base() : "" );
@@ -37,38 +37,54 @@
 +			}
 +		}
 +
-+		// csarm r403: split-output diagnostic for the red world.
-+		// Left half of the screen = albedo only (r0 before lightmap multiply),
-+		// right half = lightmap+ambient only (r1). Fog (pc[29]) excluded from
-+		// both halves. If the red source is the albedo atlas the left half is
-+		// red; if it is the lightmap path the right half is red; if both
-+		// halves look normal the red comes from the fog/constants path.
++		// csarm r404: split-output diagnostic for the red world.
++		// A+B variants (have both anchors): left half = albedo only, right half
++		// = lightmap+ambient only, fog excluded.
++		// B-only variants (world shader family without the lightsum line): the
++		// final output is replaced with a DIRECT lightmap sample so the screen
++		// shows exactly what the shader can read from the lightmap texture.
 +		char *csarmSplit = NULL;
++		int csarmSplitMode = 0;	// 1 = A+B split, 2 = B-only direct lightmap
 +		if ( tempbuf.Base() )
 +		{
 +			const char *csarmA = "r1.xyz = r2.xyz * r1.xyz + pc[31].xyz;";
 +			const char *csarmIns = "\n\tvec4 csarmAlb = r0;\n\tvec4 csarmLgt = r1;";
 +			const char *csarmB = "gl_FragData[0].xyz = r0.www * r0.xyz + r1.yzw;";
 +			const char *csarmBNew = "if ( gl_FragCoord.x < 540.0 ) gl_FragData[0].xyz = csarmAlb.xyz;\n\telse gl_FragData[0].xyz = csarmLgt.xyz;";
++			const char *csarmBOnly = "gl_FragData[0].xyz = texture2D( sampler1, oTempT2.xy ).xyz;";
 +			const char *csarmHitA = strstr( (const char *)tempbuf.Base(), csarmA );
 +			const char *csarmHitB = strstr( (const char *)tempbuf.Base(), csarmB );
-+			if ( csarmHitA && csarmHitB )
++			if ( csarmHitB )
 +			{
 +				csarmSplit = (char *)malloc( strlen( (const char *)tempbuf.Base() ) + 512 );
 +				if ( csarmSplit )
 +				{
 +					char *csarmD = csarmSplit;
 +					const char *csarmS = (const char *)tempbuf.Base();
-+					size_t csarmN1 = ( csarmHitA - csarmS ) + strlen( csarmA );
-+					memcpy( csarmD, csarmS, csarmN1 ); csarmD += csarmN1; csarmS += csarmN1;
-+					size_t csarmNI = strlen( csarmIns );
-+					memcpy( csarmD, csarmIns, csarmNI ); csarmD += csarmNI;
-+					size_t csarmN2 = csarmHitB - csarmS;
-+					memcpy( csarmD, csarmS, csarmN2 ); csarmD += csarmN2; csarmS += csarmN2;
-+					size_t csarmNB = strlen( csarmBNew );
-+					memcpy( csarmD, csarmBNew, csarmNB ); csarmD += csarmNB;
-+					csarmS += strlen( csarmB );
-+					strcpy( csarmD, csarmS );
++					if ( csarmHitA )
++					{
++						csarmSplitMode = 1;
++						size_t csarmN1 = ( csarmHitA - csarmS ) + strlen( csarmA );
++						memcpy( csarmD, csarmS, csarmN1 ); csarmD += csarmN1; csarmS += csarmN1;
++						size_t csarmNI = strlen( csarmIns );
++						memcpy( csarmD, csarmIns, csarmNI ); csarmD += csarmNI;
++						size_t csarmN2 = csarmHitB - csarmS;
++						memcpy( csarmD, csarmS, csarmN2 ); csarmD += csarmN2; csarmS += csarmN2;
++						size_t csarmNB = strlen( csarmBNew );
++						memcpy( csarmD, csarmBNew, csarmNB ); csarmD += csarmNB;
++						csarmS += strlen( csarmB );
++						strcpy( csarmD, csarmS );
++					}
++					else
++					{
++						csarmSplitMode = 2;
++						size_t csarmN2 = csarmHitB - csarmS;
++						memcpy( csarmD, csarmS, csarmN2 ); csarmD += csarmN2; csarmS += csarmN2;
++						size_t csarmNB = strlen( csarmBOnly );
++						memcpy( csarmD, csarmBOnly, csarmNB ); csarmD += csarmNB;
++						csarmS += strlen( csarmB );
++						strcpy( csarmD, csarmS );
++					}
 +				}
 +			}
 +		}
@@ -76,7 +92,7 @@
 +		{
 +			transbuf.PutString( csarmSplit );
 +			static int csarmSplitN = 0;
-+			if ( ++csarmSplitN <= 8 ) { FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "SPLITMUNGE n=%u len=%u\n", csarmSplitN, (unsigned)strlen( csarmSplit ) ); fclose( csarmF ); } }
++			if ( ++csarmSplitN <= 12 ) { FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "SPLITMUNGE mode=%s n=%u len=%u\n", csarmSplitMode == 1 ? "AB" : "BONLY", csarmSplitN, (unsigned)strlen( csarmSplit ) ); fclose( csarmF ); } }
 +			free( csarmSplit );
 +		}
 +		else
@@ -84,7 +100,7 @@
  		transbuf.PutString( "\n\n" );	// whitespace
  				
  		if ( bVertexShader )
-@@ -4122,6 +4195,12 @@ HRESULT IDirect3DDevice9::SetPixelShaderNonInline(IDirect3DPixelShader9* pShader
+@@ -4122,6 +4211,12 @@ HRESULT IDirect3DDevice9::SetPixelShaderNonInline(IDirect3DPixelShader9* pShader
  
  HRESULT IDirect3DDevice9::SetPixelShaderConstantFNonInline(UINT StartRegister,CONST float* pConstantData,UINT Vector4fCount)
  {
@@ -97,7 +113,7 @@
  	GL_BATCH_PERF_CALL_TIMER;
  	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
  	TOGL_NULL_DEVICE_CHECK;
-@@ -4217,6 +4296,11 @@ HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVe
+@@ -4217,6 +4312,11 @@ HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVe
          
  	CSARM_TOGL( "CVS trans len=%u name=\"%s\" glsl=\"%.72s\"", (unsigned)tempbuf.TellMaxPut(), pShaderName ? pShaderName : "null", tempbuf.Base() ? (const char*)tempbuf.Base() : "" );
  		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslVertexShaderOptions, 0, -1, nCentroidMask, pDebugLabel );
@@ -109,7 +125,7 @@
  			
  		transbuf.PutString( (char*)tempbuf.Base() );
  		transbuf.PutString( "\n\n" );	// whitespace
-@@ -6533,6 +6617,10 @@ void IDirect3DDevice9::SetSamplerStatesNonInline(
+@@ -6533,6 +6633,10 @@ void IDirect3DDevice9::SetSamplerStatesNonInline(
  
  HRESULT IDirect3DDevice9::SetTextureNonInline(DWORD Stage,IDirect3DBaseTexture9* pTexture)
  {
@@ -212,7 +228,16 @@
  	
  	m_nSamplerType = SAMPLER_TYPE_UNUSED;
  	switch ( m_texGLTarget )
-@@ -1347,6 +1353,81 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
+@@ -1332,6 +1338,8 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
+ 					gGL->glPixelStorei( GL_UNPACK_SKIP_PIXELS, writeBox.xmin );		// in pixels
+ 					gGL->glPixelStorei( GL_UNPACK_SKIP_ROWS, writeBox.ymin );		// in pixels
+ 
++					if ( m_layout->m_key.m_texFormat == 3 && glDataType == 0x8367 ) glDataType = GL_UNSIGNED_BYTE;	// csarm r404: GLES-safe upload type
++
+ 					gGL->glTexSubImage2D(	target,
+ 										desc->m_req.m_mip,				// level
+ 										writeBox.xmin,					// xoffset into dest
+@@ -1347,6 +1355,111 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
  					gGL->glPixelStorei( GL_UNPACK_SKIP_PIXELS, 0 );
  					gGL->glPixelStorei( GL_UNPACK_SKIP_ROWS, 0 );
  
@@ -248,6 +273,36 @@
 +		{
 +			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
 +			if ( csarmF ) { fprintf( csarmF, "LMRB nodlsym\n" ); fclose( csarmF ); }
++		}
++	  }
++	}
++	{ // csarm r404: GPU-side readback of a 2048x2048 fmt3 atlas (albedo GPU truth)
++	  static unsigned csarmALN = 0;
++	  if ( ++csarmALN <= 2 && slice->m_xSize == 2048 && slice->m_ySize == 2048 && m_layout->m_key.m_texFormat == 3 )
++	  {
++		typedef void (*csarmGetTex3_t)( unsigned, int, unsigned, unsigned, void * );
++		static csarmGetTex3_t csarmGetTex3 = (csarmGetTex3_t)dlsym( RTLD_DEFAULT, "glGetTexImage" );
++		static unsigned char *csarmARB = NULL;
++		if ( csarmGetTex3 )
++		{
++			if ( !csarmARB ) csarmARB = (unsigned char *)malloc( 2048 * 2048 * 4 );
++			while ( glGetError() != GL_NO_ERROR ) {}
++			csarmGetTex3( GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, csarmARB );
++			GLenum csarmAErr = glGetError();
++			double csarmAS[4] = {0,0,0,0};
++			for ( unsigned q = 0; q < 2048 * 2048; q += 4097 ) { csarmAS[0]+=csarmARB[q*4]; csarmAS[1]+=csarmARB[q*4+1]; csarmAS[2]+=csarmARB[q*4+2]; csarmAS[3]+=csarmARB[q*4+3]; }
++			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++			if ( csarmF )
++			{
++				fprintf( csarmF, "ALRB n=%u df=%x dt=%x err=%x avg=%.1f,%.1f,%.1f,%.1f t0=%02x %02x %02x %02x | %02x %02x %02x %02x\n",
++					csarmALN, 0x80e1, GL_UNSIGNED_BYTE, csarmAErr,
++					csarmAS[0]/(2048*2048/4097+1), csarmAS[1]/(2048*2048/4097+1), csarmAS[2]/(2048*2048/4097+1), csarmAS[3]/(2048*2048/4097+1),
++					csarmARB[0], csarmARB[1], csarmARB[2], csarmARB[3], csarmARB[4], csarmARB[5], csarmARB[6], csarmARB[7] );
++				fclose( csarmF );
++			}
++			snprintf( csarmPath, sizeof(csarmPath), "/data/data/com.csarm.port/files/csarm_atlas_gpu%u.rgb", (unsigned)csarmALN );
++			csarmF = fopen( csarmPath, "wb" );
++			if ( csarmF ) { fprintf( csarmF, "GPURA X2048 Y64\n" ); fwrite( csarmARB, 1, 2048 * 64 * 4, csarmF ); fclose( csarmF ); }
 +		}
 +	  }
 +	}
@@ -294,7 +349,16 @@
  						/*
  							//http://www.opengl.org/sdk/docs/man/xhtml/glTexSubImage2D.xml
  							glTexSubImage2D(	target,
-@@ -1397,9 +1478,79 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
+@@ -1377,6 +1490,8 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
+ 					
+ 					// uncompressed path
+ 					// http://www.opengl.org/documentation/specs/man_pages/hardcopy/GL/html/gl/teximage2d.html
++					if ( m_layout->m_key.m_texFormat == 3 && glDataType == 0x8367 ) glDataType = GL_UNSIGNED_BYTE;	// csarm r404: GLES-safe upload type
++
+ 					gGL->glTexImage2D(			target,						// target
+ 											desc->m_req.m_mip,			// level
+ 											intformat,					// internalformat - don't use format->m_glIntFormat because we have the SRGB select going on above
+@@ -1397,9 +1512,109 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
  					}
  
  					m_sliceFlags[ desc->m_sliceIndex ] |= kSliceValid; // for next time, we can subimage..
@@ -331,6 +395,36 @@
 +		{
 +			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
 +			if ( csarmF ) { fprintf( csarmF, "LMRB nodlsym\n" ); fclose( csarmF ); }
++		}
++	  }
++	}
++	{ // csarm r404: GPU-side readback of a 2048x2048 fmt3 atlas (albedo GPU truth)
++	  static unsigned csarmALN = 0;
++	  if ( ++csarmALN <= 2 && slice->m_xSize == 2048 && slice->m_ySize == 2048 && m_layout->m_key.m_texFormat == 3 )
++	  {
++		typedef void (*csarmGetTex3_t)( unsigned, int, unsigned, unsigned, void * );
++		static csarmGetTex3_t csarmGetTex3 = (csarmGetTex3_t)dlsym( RTLD_DEFAULT, "glGetTexImage" );
++		static unsigned char *csarmARB = NULL;
++		if ( csarmGetTex3 )
++		{
++			if ( !csarmARB ) csarmARB = (unsigned char *)malloc( 2048 * 2048 * 4 );
++			while ( glGetError() != GL_NO_ERROR ) {}
++			csarmGetTex3( GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, csarmARB );
++			GLenum csarmAErr = glGetError();
++			double csarmAS[4] = {0,0,0,0};
++			for ( unsigned q = 0; q < 2048 * 2048; q += 4097 ) { csarmAS[0]+=csarmARB[q*4]; csarmAS[1]+=csarmARB[q*4+1]; csarmAS[2]+=csarmARB[q*4+2]; csarmAS[3]+=csarmARB[q*4+3]; }
++			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++			if ( csarmF )
++			{
++				fprintf( csarmF, "ALRB n=%u df=%x dt=%x err=%x avg=%.1f,%.1f,%.1f,%.1f t0=%02x %02x %02x %02x | %02x %02x %02x %02x\n",
++					csarmALN, 0x80e1, GL_UNSIGNED_BYTE, csarmAErr,
++					csarmAS[0]/(2048*2048/4097+1), csarmAS[1]/(2048*2048/4097+1), csarmAS[2]/(2048*2048/4097+1), csarmAS[3]/(2048*2048/4097+1),
++					csarmARB[0], csarmARB[1], csarmARB[2], csarmARB[3], csarmARB[4], csarmARB[5], csarmARB[6], csarmARB[7] );
++				fclose( csarmF );
++			}
++			snprintf( csarmPath, sizeof(csarmPath), "/data/data/com.csarm.port/files/csarm_atlas_gpu%u.rgb", (unsigned)csarmALN );
++			csarmF = fopen( csarmPath, "wb" );
++			if ( csarmF ) { fprintf( csarmF, "GPURA X2048 Y64\n" ); fwrite( csarmARB, 1, 2048 * 64 * 4, csarmF ); fclose( csarmF ); }
 +		}
 +	  }
 +	}
@@ -542,10 +636,10 @@
 +							fprintf( f, "CBC[%02d] reg=%d n=%d v=[%.3f %.3f %.3f %.3f]\n",
 +								csarmIs31 ? s_nCbcDump31 : s_nCbcDump, nStartConst, nNumConsts, pValues[0], pValues[1], pValues[2], pValues[3] );
 +							int csarmCov = nStartConst + nNumConsts;
-+							for ( int csarmR = 29; csarmR <= 31 && csarmR < csarmCov; csarmR++ )
++							for ( int csarmR = 29; csarmR <= 35 && csarmR < csarmCov; csarmR++ )
 +							{
 +								const float *cv = pValues + ( csarmR - nStartConst ) * 4;
-+								fprintf( f, "CBCR31 reg=%d c%d=[%.3f %.3f %.3f %.3f]\n", nStartConst, csarmR, cv[0], cv[1], cv[2], cv[3] );
++								fprintf( f, "CBCRX reg=%d c%d=[%.3f %.3f %.3f %.3f]\n", nStartConst, csarmR, cv[0], cv[1], cv[2], cv[3] );
 +							}
 +							fclose( f );
 +						}
