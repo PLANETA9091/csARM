@@ -1,10 +1,11 @@
 --- a/togl/dxabstract.cpp
 +++ b/togl/dxabstract.cpp
-@@ -3924,7 +3924,36 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
+@@ -3924,8 +3924,81 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
  
  		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslPixelShaderOptions, nShadowDepthSamplerMask, nExclusiveShadowDepthSampler, nCentroidMask, pDebugLabel );
  	CSARM_TOGL( "CPS trans len=%u name=\"%s\" glsl=\"%.72s\"", (unsigned)tempbuf.TellMaxPut(), pShaderName ? pShaderName : "null", tempbuf.Base() ? (const char*)tempbuf.Base() : "" );
 -			
+-		transbuf.PutString( (char*)tempbuf.Base() );
 +		{ static int csarmDumpP = 0;
 +		  if ( pShaderName && ++csarmDumpP <= 48 ) {
 +			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_glsl.txt", "a" );
@@ -35,10 +36,55 @@
 +				csarmP++;
 +			}
 +		}
- 		transbuf.PutString( (char*)tempbuf.Base() );
++
++		// csarm r403: split-output diagnostic for the red world.
++		// Left half of the screen = albedo only (r0 before lightmap multiply),
++		// right half = lightmap+ambient only (r1). Fog (pc[29]) excluded from
++		// both halves. If the red source is the albedo atlas the left half is
++		// red; if it is the lightmap path the right half is red; if both
++		// halves look normal the red comes from the fog/constants path.
++		char *csarmSplit = NULL;
++		if ( tempbuf.Base() )
++		{
++			const char *csarmA = "r1.xyz = r2.xyz * r1.xyz + pc[31].xyz;";
++			const char *csarmIns = "\n\tvec4 csarmAlb = r0;\n\tvec4 csarmLgt = r1;";
++			const char *csarmB = "gl_FragData[0].xyz = r0.www * r0.xyz + r1.yzw;";
++			const char *csarmBNew = "if ( gl_FragCoord.x < 540.0 ) gl_FragData[0].xyz = csarmAlb.xyz;\n\telse gl_FragData[0].xyz = csarmLgt.xyz;";
++			char *csarmHitA = strstr( tempbuf.Base(), csarmA );
++			char *csarmHitB = strstr( tempbuf.Base(), csarmB );
++			if ( csarmHitA && csarmHitB )
++			{
++				csarmSplit = (char *)malloc( strlen( tempbuf.Base() ) + 512 );
++				if ( csarmSplit )
++				{
++					char *csarmD = csarmSplit;
++					const char *csarmS = tempbuf.Base();
++					size_t csarmN1 = ( csarmHitA - csarmS ) + strlen( csarmA );
++					memcpy( csarmD, csarmS, csarmN1 ); csarmD += csarmN1; csarmS += csarmN1;
++					size_t csarmNI = strlen( csarmIns );
++					memcpy( csarmD, csarmIns, csarmNI ); csarmD += csarmNI;
++					size_t csarmN2 = csarmHitB - csarmS;
++					memcpy( csarmD, csarmS, csarmN2 ); csarmD += csarmN2; csarmS += csarmN2;
++					size_t csarmNB = strlen( csarmBNew );
++					memcpy( csarmD, csarmBNew, csarmNB ); csarmD += csarmNB;
++					csarmS += strlen( csarmB );
++					strcpy( csarmD, csarmS );
++				}
++			}
++		}
++		if ( csarmSplit )
++		{
++			transbuf.PutString( csarmSplit );
++			static int csarmSplitN = 0;
++			if ( ++csarmSplitN <= 8 ) { FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "SPLITMUNGE n=%u len=%u\n", csarmSplitN, (unsigned)strlen( csarmSplit ) ); fclose( csarmF ); } }
++			free( csarmSplit );
++		}
++		else
++			transbuf.PutString( (char*)tempbuf.Base() );
  		transbuf.PutString( "\n\n" );	// whitespace
  				
-@@ -4122,6 +4151,12 @@ HRESULT IDirect3DDevice9::SetPixelShaderNonInline(IDirect3DPixelShader9* pShader
+ 		if ( bVertexShader )
+@@ -4122,6 +4195,12 @@ HRESULT IDirect3DDevice9::SetPixelShaderNonInline(IDirect3DPixelShader9* pShader
  
  HRESULT IDirect3DDevice9::SetPixelShaderConstantFNonInline(UINT StartRegister,CONST float* pConstantData,UINT Vector4fCount)
  {
@@ -51,7 +97,7 @@
  	GL_BATCH_PERF_CALL_TIMER;
  	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
  	TOGL_NULL_DEVICE_CHECK;
-@@ -4217,6 +4252,11 @@ HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVe
+@@ -4217,6 +4296,11 @@ HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVe
          
  	CSARM_TOGL( "CVS trans len=%u name=\"%s\" glsl=\"%.72s\"", (unsigned)tempbuf.TellMaxPut(), pShaderName ? pShaderName : "null", tempbuf.Base() ? (const char*)tempbuf.Base() : "" );
  		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslVertexShaderOptions, 0, -1, nCentroidMask, pDebugLabel );
@@ -63,7 +109,7 @@
  			
  		transbuf.PutString( (char*)tempbuf.Base() );
  		transbuf.PutString( "\n\n" );	// whitespace
-@@ -6533,6 +6573,10 @@ void IDirect3DDevice9::SetSamplerStatesNonInline(
+@@ -6533,6 +6617,10 @@ void IDirect3DDevice9::SetSamplerStatesNonInline(
  
  HRESULT IDirect3DDevice9::SetTextureNonInline(DWORD Stage,IDirect3DBaseTexture9* pTexture)
  {
@@ -173,7 +219,7 @@
 +	{ // csarm r402: GPU-side readback of a 512x256 page right after upload -
 +	  // what the shader will actually sample (gl4es decode of BGRA/REV etc.)
 +	  static unsigned csarmRBN = 0;
-+	  if ( ++csarmRBN <= 8 && slice->m_xSize == 512 && slice->m_ySize == 256 )
++	  if ( slice->m_xSize == 512 && slice->m_ySize == 256 && ++csarmRBN <= 8 )
 +	  {
 +		typedef void (*csarmGetTex_t)( unsigned, int, unsigned, unsigned, void * );
 +		static csarmGetTex_t csarmGetTex = (csarmGetTex_t)dlsym( RTLD_DEFAULT, "glGetTexImage" );
@@ -256,7 +302,7 @@
 +	{ // csarm r402: GPU-side readback of a 512x256 page right after upload -
 +	  // what the shader will actually sample (gl4es decode of BGRA/REV etc.)
 +	  static unsigned csarmRBN = 0;
-+	  if ( ++csarmRBN <= 8 && slice->m_xSize == 512 && slice->m_ySize == 256 )
++	  if ( slice->m_xSize == 512 && slice->m_ySize == 256 && ++csarmRBN <= 8 )
 +	  {
 +		typedef void (*csarmGetTex_t)( unsigned, int, unsigned, unsigned, void * );
 +		static csarmGetTex_t csarmGetTex = (csarmGetTex_t)dlsym( RTLD_DEFAULT, "glGetTexImage" );
