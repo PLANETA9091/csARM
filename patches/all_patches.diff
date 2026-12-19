@@ -2552,6 +2552,29 @@ diff -ruN a/public/tier1/tokenset.h b/public/tier1/tokenset.h
  //-----------------------------------------------------------------------------
  // 
  // This class is a handy way to match a series of values to stings and vice
+diff -ruN a/public/vscript/vscript_templates.h b/public/vscript/vscript_templates.h
+--- a/public/vscript/vscript_templates.h
++++ b/public/vscript/vscript_templates.h
+@@ -105,5 +105,9 @@
+ 		FuncPtrConvertMI convert;
+ 		convert.fn8.iToc = 0;
+ 		convert.pFunc = pFunc;
++#if defined( __aarch64__ )
++		if ( convert.fn8.iToc == 1 )
++			return ( ScriptFunctionBindingStorageType_t )( ( uintptr_t )convert.fn8.stype | 1 );
++#endif
+ 		if ( !convert.fn8.iToc )
+ 			return convert.fn8.stype;
+@@ -152,5 +156,9 @@
+ 		convert.pFunc = 0;
+ 		convert.fn8.stype = p;
+ 		convert.fn8.iToc = 0;
++#if defined( __aarch64__ )
++		convert.fn8.iToc = ( uintptr_t )p & 1;
++		convert.fn8.stype = ( ScriptFunctionBindingStorageType_t )( ( uintptr_t )p & ~( uintptr_t )1 );
++#endif
+ 		return convert.pFunc;
+ 	}
 diff -ruN a/thirdparty/JSON_parser/JSON_parser.h b/thirdparty/JSON_parser/JSON_parser.h
 --- a/thirdparty/JSON_parser/JSON_parser.h	2026-11-02 19:47:38.772900776 +0000
 +++ b/thirdparty/JSON_parser/JSON_parser.h	2026-11-02 20:09:15.506120113 +0000
@@ -2826,12 +2849,23 @@ diff -ruN a/tier0/cpu.cpp b/tier0/cpu.cpp
  	return false;
  #else
  	return ( cpuid( 1 ).edx & 0x10 ) != 0;
-@@ -923,6 +923,21 @@
+@@ -405,6 +405,8 @@
+ {
+ #if defined( _X360 ) || defined( _PS3 )
+ 	return "PPC";
++#elif defined( __aarch64__ ) || defined( __arm__ )
++	return "ARM";
+ #else
+ 	if ( s_bCpuVendorIdInitialized )
+ 	{
+@@ -923,6 +925,23 @@
  			pi.m_nL2CacheSizeKb = ( cpuid( 0x80000006 ).ecx >> 16 );
  		}
  	}
 +
 +#if defined( __aarch64__ ) || defined( __arm__ )
++	pi.m_szProcessorID = ( tchar* )GetProcessorVendorId();
++	pi.m_szProcessorBrand = ( tchar* )GetProcessorBrand();
 +	// [csARM] x86 CPUID is a no-op here; NEON replaces SSE/MMX. Report the
 +	// capabilities so mathlib's SSE gate passes (mathlib uses its ARM/NEON
 +	// math branches instead).

@@ -2237,6 +2237,19 @@ jobs:
             -o tests/out/test_math -lm 2> tests/build.log || { tail -30 tests/build.log; exit 1; }
           qemu-aarch64 -L /usr/aarch64-linux-gnu tests/out/test_math
 
+      - name: Build and run aarch64 script function tests
+        run: |
+          set -e
+          mkdir -p tests/out
+          aarch64-linux-gnu-g++ -O2 -std=gnu++17 -w -Wno-narrowing \
+            -DPOSIX=1 -DLINUX=1 -D_LINUX=1 -DGNUC=1 -DLINUX64 -DPLATFORM_64BITS=1 -DCOMPILER_GCC=1 -D_RAD_TELEMETRY_DISABLED \
+            -I c15/public -I c15/public/tier0 -I c15/public/tier1 -I c15/public/mathlib -I c15/mathlib \
+            -I c15/public/vstdlib -I c15/vstdlib \
+            -I c15/thirdparty/telemetry/include -I c15/tier0 -I c15/thirdparty -I c15/thirdparty/sse2neon \
+            tests/test_vscript.cpp tests/test_stubs.cpp \
+            -o tests/out/test_vscript 2> tests/build_vscript.log || { tail -30 tests/build_vscript.log; exit 1; }
+          qemu-aarch64 -L /usr/aarch64-linux-gnu tests/out/test_vscript
+
       - name: Build and run aarch64 VISUAL render test (software raster -> PNG)
         run: |
           set -e
