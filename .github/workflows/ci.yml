@@ -2043,16 +2043,6 @@ jobs:
           "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_src6.rgb 2>/dev/null" > csarm_atlas_src6.rgb || true
           "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_sub5.rgb 2>/dev/null" > csarm_atlas_sub5.rgb || true
           "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_atlas_sub6.rgb 2>/dev/null" > csarm_atlas_sub6.rgb || true
-          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_tbrb_s0_1.rgb 2>/dev/null" > csarm_tbrb_s0_1.rgb || true
-          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_tbrb_s0_2.rgb 2>/dev/null" > csarm_tbrb_s0_2.rgb || true
-          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_tbrb_s0_3.rgb 2>/dev/null" > csarm_tbrb_s0_3.rgb || true
-          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_tbrb_s0_4.rgb 2>/dev/null" > csarm_tbrb_s0_4.rgb || true
-          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_tbrb_s0_5.rgb 2>/dev/null" > csarm_tbrb_s0_5.rgb || true
-          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_tbrb_s1_1.rgb 2>/dev/null" > csarm_tbrb_s1_1.rgb || true
-          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_tbrb_s1_2.rgb 2>/dev/null" > csarm_tbrb_s1_2.rgb || true
-          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_tbrb_s1_3.rgb 2>/dev/null" > csarm_tbrb_s1_3.rgb || true
-          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_tbrb_s1_4.rgb 2>/dev/null" > csarm_tbrb_s1_4.rgb || true
-          "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_tbrb_s1_5.rgb 2>/dev/null" > csarm_tbrb_s1_5.rgb || true
           "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/cstrike/console.log 2>/dev/null" > engine_console.log || true
           if [ -s engine_console.log ]; then
             echo "=== map probe: engine console.log channel-reset census ==="
@@ -2161,6 +2151,16 @@ jobs:
           grep -q "CSARM_MAIN_EXIT" $L && echo "launcher exit: $(grep CSARM_MAIN_EXIT $L | head -1)" || true
           kill "$(cat logcat.pid 2>/dev/null)" 2>/dev/null || true
           kill "$(cat host_trace.pid 2>/dev/null)" 2>/dev/null || true
+
+      - name: Pull csarm_tbrb dumps
+        if: always()
+        run: |
+          SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          ADB=$SDK/platform-tools/adb
+          APP=com.csarm.port
+          for f in s0_1 s0_2 s0_3 s0_4 s0_5 s1_1 s1_2 s1_3 s1_4 s1_5; do
+            "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_tbrb_${f}.rgb 2>/dev/null" > "csarm_tbrb_${f}.rgb" || true
+          done
 
       - name: Upload boot artifacts
         if: always()
