@@ -151,7 +151,7 @@
  #include "togl/rendermechanism.h"
  
  #include "tier0/platform.h"
-@@ -848,6 +850,89 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,
+@@ -848,6 +850,93 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,
  	Assert( Stage < GetTotalSamplerCount() );
  	m_textures[Stage] = pTexture;
  	m_ctx->SetSamplerTex( Stage, pTexture ? pTexture->m_tex : NULL );
@@ -166,8 +166,8 @@
 +				unsigned csarmStep = ( csarmTot / 3 / 4096 ) * 3; if ( csarmStep < 3 ) csarmStep = 3;
 +				double cr=0,cg=0,cb=0; unsigned cnt=0;
 +				for ( unsigned q = 0; q + 2 < csarmTot; q += csarmStep ) { cr += b[q]; cg += b[q+1]; cb += b[q+2]; ++cnt; }
-+				fprintf( csarmF, "TBIND s%u tex=%p glm=%p w=%u h=%u fmt=0x%x tot=%u glex=%x/%x/%x avg=%.1f,%.1f,%.1f h0=%02x%02x%02x%02x%02x%02x%02x%02x h1=%02x%02x%02x%02x%02x%02x%02x%02x label=%s\n",
-+					(unsigned)Stage, (void*)pTexture, (void*)csarmT,
++				fprintf( csarmF, "TBIND s%u tex=%p glm=%p name=%u w=%u h=%u fmt=0x%x tot=%u glex=%x/%x/%x avg=%.1f,%.1f,%.1f h0=%02x%02x%02x%02x%02x%02x%02x%02x h1=%02x%02x%02x%02x%02x%02x%02x%02x label=%s\n",
++					(unsigned)Stage, (void*)pTexture, (void*)csarmT, (unsigned)csarmT->m_texName,
 +					(unsigned)csarmT->m_layout->m_key.m_xSize, (unsigned)csarmT->m_layout->m_key.m_ySize,
 +					(unsigned)csarmT->m_layout->m_key.m_texFormat, csarmTot,
 +					(unsigned)csarmT->m_layout->m_format->m_glIntFormat, (unsigned)csarmT->m_layout->m_format->m_glDataFormat, (unsigned)csarmT->m_layout->m_format->m_glDataType,
@@ -176,28 +176,28 @@
 +					b[8],b[9],b[10],b[11],b[12],b[13],b[14],b[15],
 +					csarmT->m_debugLabel ? csarmT->m_debugLabel : "?" );
 +			} else {
-+				fprintf( csarmF, "TBIND s%u tex=%p glm=%p NOBACK label=%s\n", (unsigned)Stage, (void*)pTexture, (void*)csarmT,
++				fprintf( csarmF, "TBIND s%u tex=%p glm=%p name=%u NOBACK label=%s\n", (unsigned)Stage, (void*)pTexture, (void*)csarmT, csarmT ? (unsigned)csarmT->m_texName : 0,
 +					( csarmT && csarmT->m_debugLabel ) ? csarmT->m_debugLabel : "?" );
 +			}
 +			fclose( csarmF );
 +		}
-+		{ // csarm r405: GPU readback of the texture being bound (draw-time truth, explicit bind)
-+		  static unsigned csarmTbN0 = 0, csarmTbN1 = 0;
-+		  unsigned &csarmTbN = ( Stage == 0 ) ? csarmTbN0 : csarmTbN1;
-+		  if ( ( Stage <= 1 ) && ( csarmTbN < 4 ) && pTexture && pTexture->m_tex )
++		{ // csarm r407: GPU readback of the texture being bound (draw-time truth, explicit bind)
++		  static unsigned csarmTbN[8] = {0,0,0,0,0,0,0,0};
++		  unsigned csarmTbIdx = ( Stage < 8 ) ? (unsigned)Stage : 7;
++		  unsigned csarmTbCap = ( Stage == 0 ) ? 24 : ( ( Stage == 1 ) ? 8 : 6 );
++		  if ( ( Stage < 8 ) && ( csarmTbN[csarmTbIdx] < csarmTbCap ) && pTexture && pTexture->m_tex )
 +		  {
 +			CGLMTex *csarmT = pTexture->m_tex;
 +			unsigned csarmW = csarmT->m_layout ? (unsigned)csarmT->m_layout->m_key.m_xSize : 0;
 +			unsigned csarmH = csarmT->m_layout ? (unsigned)csarmT->m_layout->m_key.m_ySize : 0;
 +			unsigned csarmFm = csarmT->m_layout ? (unsigned)csarmT->m_layout->m_key.m_texFormat : 0;
 +			int csarmWant = 0;
-+			if ( csarmW >= 1024 && !csarmT->m_backing ) csarmWant = 1;
-+			if ( Stage == 1 && csarmW >= 256 && !csarmT->m_backing ) csarmWant = 1;
++			if ( !csarmT->m_backing && csarmW >= 256 ) csarmWant = 1;
 +			if ( Stage == 1 && csarmW == 512 && csarmH == 256 && csarmT->m_backing ) csarmWant = 1;
 +			if ( csarmWant && ( csarmW == 0 || csarmH == 0 || csarmW * csarmH > 2048 * 2048 ) ) { FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "TBRB s%u SKIP %ux%u (oversize)\n", (unsigned)Stage, csarmW, csarmH ); fclose( csarmF ); } csarmWant = 0; }
 +			if ( csarmWant )
 +			{
-+				++csarmTbN;
++				++csarmTbN[csarmTbIdx];
 +				typedef void (*csarmBind_t)( unsigned, unsigned );
 +				typedef void (*csarmGetTex_t)( unsigned, int, unsigned, unsigned, void * );
 +				typedef void (*csarmGetIV_t)( unsigned, int * );
@@ -219,19 +219,23 @@
 +					for ( unsigned q = 0; q + 3 < csarmTot; q += 4097 * 4 ) { csarmS[0]+=csarmBuf[q]; csarmS[1]+=csarmBuf[q+1]; csarmS[2]+=csarmBuf[q+2]; csarmS[3]+=csarmBuf[q+3]; ++csarmCnt; }
 +					FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
 +					if ( csarmF ) {
-+						fprintf( csarmF, "TBRB s%u name=%u %ux%u fmt=0x%x nb=%d err=%x avg=%.1f,%.1f,%.1f,%.1f h0=%02x%02x%02x%02x %02x%02x%02x%02x label=%s\n",
++						fprintf( csarmF, "TBRB s%u name=%u %ux%u fmt=0x%x nb=%d err=%x RED=%d avg=%.1f,%.1f,%.1f,%.1f h0=%02x%02x%02x%02x %02x%02x%02x%02x label=%s\n",
 +							(unsigned)Stage, (unsigned)csarmT->m_texName, csarmW, csarmH, csarmFm, (int)( csarmT->m_backing == NULL ), csarmErr,
++							csarmRed,
 +							csarmCnt ? csarmS[0]/csarmCnt : -1.f, csarmCnt ? csarmS[1]/csarmCnt : -1.f, csarmCnt ? csarmS[2]/csarmCnt : -1.f, csarmCnt ? csarmS[3]/csarmCnt : -1.f,
 +							csarmBuf[0], csarmBuf[1], csarmBuf[2], csarmBuf[3], csarmBuf[4], csarmBuf[5], csarmBuf[6], csarmBuf[7],
 +							csarmT->m_debugLabel ? csarmT->m_debugLabel : "?" );
 +						fclose( csarmF );
 +					}
-+					if ( csarmTbN <= 2 )
++					static unsigned csarmTbRed[8] = {0,0,0,0,0,0,0,0};
++					int csarmRed = ( csarmCnt > 0 && csarmS[0] > csarmS[1] + 40.0 && csarmS[0] > csarmS[2] + 40.0 && csarmS[1] < 20.0 ) ? 1 : 0;
++					if ( ( csarmTbN[csarmTbIdx] <= 2 ) || ( csarmRed && csarmTbRed[csarmTbIdx] < 3 ) )
 +					{
++						unsigned csarmDn = ( csarmTbN[csarmTbIdx] <= 2 ) ? csarmTbN[csarmTbIdx] : ( ++csarmTbRed[csarmTbIdx] + 2 );
 +						char csarmP2[128];
-+						snprintf( csarmP2, sizeof(csarmP2), "/data/data/com.csarm.port/files/csarm_tbrb_s%u_%u.rgb", (unsigned)Stage, (unsigned)csarmTbN );
++						snprintf( csarmP2, sizeof(csarmP2), "/data/data/com.csarm.port/files/csarm_tbrb_s%u_%u.rgb", (unsigned)Stage, csarmDn );
 +						FILE *csarmG = fopen( csarmP2, "wb" );
-+						if ( csarmG ) { fprintf( csarmG, "TBRB s%u X%u Y64\n", (unsigned)Stage, csarmW ); fwrite( csarmBuf, 1, (size_t)csarmW * 64 * 4, csarmG ); fclose( csarmG ); }
++						if ( csarmG ) { fprintf( csarmG, "TBRB s%u X%u Y64 RED=%d\n", (unsigned)Stage, csarmW, csarmRed ); fwrite( csarmBuf, 1, (size_t)csarmW * 64 * 4, csarmG ); fclose( csarmG ); }
 +					}
 +				}
 +			}
@@ -241,7 +245,7 @@
  	return S_OK;
  #endif
  }
-@@ -1337,7 +1422,22 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShaderConstantF
+@@ -1337,7 +1426,22 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShaderConstantF
  	TOGL_NULL_DEVICE_CHECK;
  	Assert( GetCurrentOwnerThreadId() == ThreadGetCurrentId() );
  	m_ctx->SetProgramParametersF( kGLMFragmentProgram, StartRegister, (float *)pConstantData, Vector4fCount );
@@ -1042,3 +1046,26 @@
  
  	if (loglevel >= 2)  // say a little bit more
  	{
+--- a/togl/cglmfbo.cpp
++++ b/togl/cglmfbo.cpp
+@@ -77,6 +77,20 @@ static GLenum EncodeAttachmentFBO( EGLMFBOAttachment index )
+ 
+ void	CGLMFBO::TexAttach( GLMFBOTexAttachParams *params, EGLMFBOAttachment attachIndex, GLenum fboBindPoint )
+ {
++	{ // csarm r407: log every color RT attach (who renders into what, in order)
++	  static unsigned csarmRtN = 0;
++	  if ( ( attachIndex == kAttColor0 ) && ( ++csarmRtN <= 28 ) && params && params->m_tex && params->m_tex->m_layout )
++	  {
++		CGLMTex *csarmT = params->m_tex;
++		unsigned csarmW = (unsigned)csarmT->m_layout->m_key.m_xSize;
++		unsigned csarmH = (unsigned)csarmT->m_layout->m_key.m_ySize;
++		if ( csarmW >= 256 )
++		{
++			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++			if ( csarmF ) { fprintf( csarmF, "RTATT n=%u tex=%p name=%u %ux%u fmt=0x%x nb=%d label=%s\n", csarmRtN, (void*)csarmT, (unsigned)csarmT->m_texName, csarmW, csarmH, (unsigned)csarmT->m_layout->m_key.m_texFormat, (int)( csarmT->m_backing == NULL ), csarmT->m_debugLabel ? csarmT->m_debugLabel : "?" ); fclose( csarmF ); }
++		}
++	  }
++	}
+ 	// force our parent context to be current
+ 	m_ctx->MakeCurrent();
+ 
