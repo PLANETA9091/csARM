@@ -151,7 +151,7 @@
  #include "togl/rendermechanism.h"
  
  #include "tier0/platform.h"
-@@ -848,6 +850,89 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,
+@@ -848,6 +850,90 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,
  	Assert( Stage < GetTotalSamplerCount() );
  	m_textures[Stage] = pTexture;
  	m_ctx->SetSamplerTex( Stage, pTexture ? pTexture->m_tex : NULL );
@@ -194,6 +194,7 @@
 +			if ( csarmW >= 1024 && !csarmT->m_backing ) csarmWant = 1;
 +			if ( Stage == 1 && csarmW >= 256 && !csarmT->m_backing ) csarmWant = 1;
 +			if ( Stage == 1 && csarmW == 512 && csarmH == 256 && csarmT->m_backing ) csarmWant = 1;
++			if ( csarmWant && ( csarmW == 0 || csarmH == 0 || csarmW * csarmH > 2048 * 2048 ) ) { FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "TBRB s%u SKIP %ux%u (oversize)\n", (unsigned)Stage, csarmW, csarmH ); fclose( csarmF ); } csarmWant = 0; }
 +			if ( csarmWant )
 +			{
 +				++csarmTbN;
@@ -241,7 +242,7 @@
  	return S_OK;
  #endif
  }
-@@ -1337,7 +1422,22 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShaderConstantF
+@@ -1337,7 +1423,22 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShaderConstantF
  	TOGL_NULL_DEVICE_CHECK;
  	Assert( GetCurrentOwnerThreadId() == ThreadGetCurrentId() );
  	m_ctx->SetProgramParametersF( kGLMFragmentProgram, StartRegister, (float *)pConstantData, Vector4fCount );
