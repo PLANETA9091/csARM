@@ -184,7 +184,7 @@
 +		{ // csarm r407: GPU readback of the texture being bound (draw-time truth, explicit bind)
 +		  static unsigned csarmTbN[8] = {0,0,0,0,0,0,0,0};
 +		  unsigned csarmTbIdx = ( Stage < 8 ) ? (unsigned)Stage : 7;
-+		  unsigned csarmTbCap = ( Stage == 0 ) ? 24 : ( ( Stage == 1 ) ? 8 : 6 );
++		  unsigned csarmTbCap = ( Stage == 0 ) ? 24 : ( ( Stage == 1 ) ? 48 : 6 );
 +		  if ( ( Stage < 8 ) && ( csarmTbN[csarmTbIdx] < csarmTbCap ) && pTexture && pTexture->m_tex )
 +		  {
 +			CGLMTex *csarmT = pTexture->m_tex;
@@ -235,7 +235,7 @@
 +						char csarmP2[128];
 +						snprintf( csarmP2, sizeof(csarmP2), "/data/data/com.csarm.port/files/csarm_tbrb_s%u_%u.rgb", (unsigned)Stage, csarmDn );
 +						FILE *csarmG = fopen( csarmP2, "wb" );
-+						if ( csarmG ) { fprintf( csarmG, "TBRB s%u X%u Y64 RED=%d\n", (unsigned)Stage, csarmW, csarmRed ); fwrite( csarmBuf, 1, (size_t)csarmW * 64 * 4, csarmG ); fclose( csarmG ); }
++						if ( csarmG ) { fprintf( csarmG, "TBRB s%u X%u Y64 RED=%d name=%u\n", (unsigned)Stage, csarmW, csarmRed, (unsigned)csarmT->m_texName ); fwrite( csarmBuf, 1, (size_t)csarmW * 64 * 4, csarmG ); fclose( csarmG ); }
 +					}
 +				}
 +			}
@@ -1069,3 +1069,23 @@
  	// force our parent context to be current
  	m_ctx->MakeCurrent();
  
+--- a/materialsystem/cmatrendercontext.cpp
++++ b/materialsystem/cmatrendercontext.cpp
+@@ -1973,6 +1973,17 @@ void CMatRenderContext::EnableNonInteractiveMode( MaterialNonInteractiveMode_t m
+ }
+ 
+ void CMatRenderContext::SetRenderTargetEx( int nRenderTargetID, ITexture *pNewTarget ) 
++	if ( pNewTarget && nRenderTargetID >= 0 && nRenderTargetID < 4 )
++	{
++		const char *csarmNm = pNewTarget->GetName();
++		static char csarmLast[4][64] = { {0}, {0}, {0}, {0} };
++		if ( csarmNm && strcmp( csarmLast[nRenderTargetID], csarmNm ) != 0 )
++		{
++			snprintf( csarmLast[nRenderTargetID], 63, "%s", csarmNm );
++			FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++			if ( csarmF ) { fprintf( csarmF, "RTSET n=%d name=%s w=%u h=%u\n", nRenderTargetID, csarmNm, (unsigned)pNewTarget->GetActualWidth(), (unsigned)pNewTarget->GetActualHeight() ); fclose( csarmF ); }
++		}
++	}
+ {
+ 	// Verify valid top of RT stack
+ 	Assert ( m_RenderTargetStack.Count() > 0 );
