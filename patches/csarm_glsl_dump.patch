@@ -217,6 +217,7 @@
 +					unsigned csarmTot = csarmW * csarmH * 4;
 +					double csarmS[4] = {0,0,0,0}; unsigned csarmCnt = 0;
 +					for ( unsigned q = 0; q + 3 < csarmTot; q += 4097 * 4 ) { csarmS[0]+=csarmBuf[q]; csarmS[1]+=csarmBuf[q+1]; csarmS[2]+=csarmBuf[q+2]; csarmS[3]+=csarmBuf[q+3]; ++csarmCnt; }
++					int csarmRed = ( csarmCnt > 0 && csarmS[0] > csarmS[1] + 40.0 && csarmS[0] > csarmS[2] + 40.0 && csarmS[1] < 20.0 ) ? 1 : 0;
 +					FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
 +					if ( csarmF ) {
 +						fprintf( csarmF, "TBRB s%u name=%u %ux%u fmt=0x%x nb=%d err=%x RED=%d avg=%.1f,%.1f,%.1f,%.1f h0=%02x%02x%02x%02x %02x%02x%02x%02x label=%s\n",
@@ -228,7 +229,6 @@
 +						fclose( csarmF );
 +					}
 +					static unsigned csarmTbRed[8] = {0,0,0,0,0,0,0,0};
-+					int csarmRed = ( csarmCnt > 0 && csarmS[0] > csarmS[1] + 40.0 && csarmS[0] > csarmS[2] + 40.0 && csarmS[1] < 20.0 ) ? 1 : 0;
 +					if ( ( csarmTbN[csarmTbIdx] <= 2 ) || ( csarmRed && csarmTbRed[csarmTbIdx] < 3 ) )
 +					{
 +						unsigned csarmDn = ( csarmTbN[csarmTbIdx] <= 2 ) ? csarmTbN[csarmTbIdx] : ( ++csarmTbRed[csarmTbIdx] + 2 );
