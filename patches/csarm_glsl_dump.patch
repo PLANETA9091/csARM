@@ -151,7 +151,7 @@
  #include "togl/rendermechanism.h"
  
  #include "tier0/platform.h"
-@@ -848,6 +850,93 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,
+@@ -848,6 +850,98 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,
  	Assert( Stage < GetTotalSamplerCount() );
  	m_textures[Stage] = pTexture;
  	m_ctx->SetSamplerTex( Stage, pTexture ? pTexture->m_tex : NULL );
@@ -184,7 +184,7 @@
 +		{ // csarm r407: GPU readback of the texture being bound (draw-time truth, explicit bind)
 +		  static unsigned csarmTbN[8] = {0,0,0,0,0,0,0,0};
 +		  unsigned csarmTbIdx = ( Stage < 8 ) ? (unsigned)Stage : 7;
-+		  unsigned csarmTbCap = ( Stage == 0 ) ? 24 : ( ( Stage == 1 ) ? 48 : 6 );
++		  unsigned csarmTbCap = ( Stage == 0 ) ? 24 : ( ( Stage == 1 ) ? 96 : 6 );
 +		  if ( ( Stage < 8 ) && ( csarmTbN[csarmTbIdx] < csarmTbCap ) && pTexture && pTexture->m_tex )
 +		  {
 +			CGLMTex *csarmT = pTexture->m_tex;
@@ -195,6 +195,11 @@
 +			if ( !csarmT->m_backing && ( csarmW >= 256 || Stage == 1 ) ) csarmWant = 1;
 +			if ( Stage == 1 && csarmW == 512 && csarmH == 256 && csarmT->m_backing ) csarmWant = 1;
 +			if ( csarmWant && ( csarmW == 0 || csarmH == 0 || csarmW * csarmH > 2048 * 2048 ) ) { FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "TBRB s%u SKIP %ux%u (oversize)\n", (unsigned)Stage, csarmW, csarmH ); fclose( csarmF ); } csarmWant = 0; }
++		{ static unsigned csarmTbSeen[8][2048] = { {0} };
++		  unsigned csarmWd = ( csarmT->m_texName >> 5 ) & 2047;
++		  unsigned csarmBt = csarmT->m_texName & 31;
++		  if ( csarmTbSeen[csarmTbIdx][csarmWd] & ( 1u << csarmBt ) ) csarmWant = 0;
++		  else csarmTbSeen[csarmTbIdx][csarmWd] |= ( 1u << csarmBt ); }
 +			if ( csarmWant )
 +			{
 +				++csarmTbN[csarmTbIdx];
