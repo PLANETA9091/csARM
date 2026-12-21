@@ -1071,10 +1071,10 @@
  
 --- a/materialsystem/cmatrendercontext.cpp
 +++ b/materialsystem/cmatrendercontext.cpp
-@@ -1973,6 +1973,17 @@ void CMatRenderContext::EnableNonInteractiveMode( MaterialNonInteractiveMode_t m
- }
+@@ -1974,6 +1974,17 @@ void CMatRenderContext::EnableNonInteractiveMode( MaterialNonInteractiveMode_t m
  
  void CMatRenderContext::SetRenderTargetEx( int nRenderTargetID, ITexture *pNewTarget ) 
+ {
 +	if ( pNewTarget && nRenderTargetID >= 0 && nRenderTargetID < 4 )
 +	{
 +		const char *csarmNm = pNewTarget->GetName();
@@ -1086,9 +1086,9 @@
 +			if ( csarmF ) { fprintf( csarmF, "RTSET n=%d name=%s w=%u h=%u\n", nRenderTargetID, csarmNm, (unsigned)pNewTarget->GetActualWidth(), (unsigned)pNewTarget->GetActualHeight() ); fclose( csarmF ); }
 +		}
 +	}
- {
  	// Verify valid top of RT stack
  	Assert ( m_RenderTargetStack.Count() > 0 );
+ 	
 --- a/materialsystem/ctexture.cpp
 +++ b/materialsystem/ctexture.cpp
 @@ -3017,6 +3017,19 @@ bool CTexture::SetRenderTarget( int nRenderTargetID, ITexture *pDepthTexture )
