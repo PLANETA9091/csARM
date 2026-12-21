@@ -192,7 +192,7 @@
 +			unsigned csarmH = csarmT->m_layout ? (unsigned)csarmT->m_layout->m_key.m_ySize : 0;
 +			unsigned csarmFm = csarmT->m_layout ? (unsigned)csarmT->m_layout->m_key.m_texFormat : 0;
 +			int csarmWant = 0;
-+			if ( !csarmT->m_backing && csarmW >= 256 ) csarmWant = 1;
++			if ( !csarmT->m_backing && ( csarmW >= 256 || Stage == 1 ) ) csarmWant = 1;
 +			if ( Stage == 1 && csarmW == 512 && csarmH == 256 && csarmT->m_backing ) csarmWant = 1;
 +			if ( csarmWant && ( csarmW == 0 || csarmH == 0 || csarmW * csarmH > 2048 * 2048 ) ) { FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "TBRB s%u SKIP %ux%u (oversize)\n", (unsigned)Stage, csarmW, csarmH ); fclose( csarmF ); } csarmWant = 0; }
 +			if ( csarmWant )
@@ -1071,10 +1071,10 @@
  
 --- a/materialsystem/cmatrendercontext.cpp
 +++ b/materialsystem/cmatrendercontext.cpp
-@@ -1974,6 +1974,17 @@ void CMatRenderContext::EnableNonInteractiveMode( MaterialNonInteractiveMode_t m
+@@ -1973,6 +1973,17 @@ void CMatRenderContext::EnableNonInteractiveMode( MaterialNonInteractiveMode_t m
+ }
  
  void CMatRenderContext::SetRenderTargetEx( int nRenderTargetID, ITexture *pNewTarget ) 
- {
 +	if ( pNewTarget && nRenderTargetID >= 0 && nRenderTargetID < 4 )
 +	{
 +		const char *csarmNm = pNewTarget->GetName();
@@ -1086,6 +1086,28 @@
 +			if ( csarmF ) { fprintf( csarmF, "RTSET n=%d name=%s w=%u h=%u\n", nRenderTargetID, csarmNm, (unsigned)pNewTarget->GetActualWidth(), (unsigned)pNewTarget->GetActualHeight() ); fclose( csarmF ); }
 +		}
 +	}
+ {
  	// Verify valid top of RT stack
  	Assert ( m_RenderTargetStack.Count() > 0 );
- 	
+--- a/materialsystem/ctexture.cpp
++++ b/materialsystem/ctexture.cpp
+@@ -3017,6 +3017,19 @@ bool CTexture::SetRenderTarget( int nRenderTargetID, ITexture *pDepthTexture )
+ 		depthTextureHandle = static_cast<ITextureInternal *>(pDepthTexture)->GetTextureHandle(0);
+ 	}
+ 
++	{
++		const char *csarmNm = GetName();
++		if ( csarmNm && *csarmNm )
++		{
++			static const char *csarmPrev = "";
++			if ( strcmp( csarmPrev, csarmNm ) != 0 )
++			{
++				csarmPrev = csarmNm;
++				FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++				if ( csarmF ) { fprintf( csarmF, "RTT id=%d name=%s h=%u w=%u hgt=%u\n", nRenderTargetID, csarmNm, (unsigned)textureHandle, (unsigned)GetActualWidth(), (unsigned)GetActualHeight() ); fclose( csarmF ); }
++			}
++		}
++	}
+ 	g_pShaderAPI->SetRenderTargetEx( nRenderTargetID, textureHandle, depthTextureHandle );
+ 	return true;
+ }
