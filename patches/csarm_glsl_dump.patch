@@ -664,17 +664,21 @@
  #include "materialsystem/imaterialsystem.h"
  #include "materialsystem/itexture.h"
  #include "imaterialinternal.h"
-@@ -8100,6 +8102,29 @@ FORCEINLINE void CShaderAPIDx8::SetPixelShaderConstantInternal( int nStartConst,
+@@ -8100,6 +8102,33 @@ FORCEINLINE void CShaderAPIDx8::SetPixelShaderConstantInternal( int nStartConst,
  
  void CShaderAPIDx8::SetPixelShaderConstant( int var, float const* pVec, int numVecs, bool bForce )
  {
 +	// csarm r400: separate counters - c12 spam must not starve the 29-31 ambient probe
-+	if ( var == 12 || ( var >= 29 && var <= 31 ) )
++	if ( var == 8 || var == 12 || var == 26 || ( var >= 29 && var <= 34 ) )
 +	{
 +		static int s_nApiDump = 0;
 +		static int s_nApiDump31 = 0;
 +		bool csarmIs31 = ( var >= 29 && var <= 31 );
-+		if ( ( csarmIs31 ? s_nApiDump31++ : s_nApiDump++ ) < 80 )
++		static float s_fApiLast[35][4];
++		bool csarmCh = false;
++		for ( int csarmQ = 0; csarmQ < numVecs && var + csarmQ < 35; csarmQ++ )
++		{ const float *cv = pVec + csarmQ * 4; if ( cv[0] != s_fApiLast[var+csarmQ][0] || cv[1] != s_fApiLast[var+csarmQ][1] || cv[2] != s_fApiLast[var+csarmQ][2] || cv[3] != s_fApiLast[var+csarmQ][3] ) { csarmCh = true; for ( int csarmK = 0; csarmK < 4; csarmK++ ) s_fApiLast[var+csarmQ][csarmK] = cv[csarmK]; } }
++		if ( csarmCh && ( csarmIs31 ? ( s_nApiDump31++ < 500 ) : ( s_nApiDump++ < 500 ) ) )
 +		{
 +			FILE *f = fopen( "csarm_bind.txt", "a" );
 +			if ( f )
@@ -694,7 +698,7 @@
  	SetPixelShaderConstantInternal( var, pVec, numVecs, bForce );
  }
  
-@@ -8409,6 +8434,29 @@ void CShaderAPIDx8::ExecuteCommandBuffer( uint8 *pCmdBuf )
+@@ -8409,6 +8438,33 @@ void CShaderAPIDx8::ExecuteCommandBuffer( uint8 *pCmdBuf )
  				int nNumConsts = GetData<int>( pCmdBuf + 2 * sizeof( int ) );
  				float const *pValues = reinterpret_cast< float const *> ( pCmdBuf + 3 * sizeof( int ) );
  				pCmdBuf += nNumConsts * 4 * sizeof( float ) + 3 * sizeof( int );
@@ -704,7 +708,11 @@
 +					static int s_nCbcDump = 0;
 +					static int s_nCbcDump31 = 0;
 +					bool csarmIs31 = ( nStartConst >= 29 && nStartConst <= 31 );
-+					if ( ( csarmIs31 ? s_nCbcDump31++ : s_nCbcDump++ ) < 80 )
++					static float s_fCbcLast[128][4];
++					bool csarmCh = false;
++					for ( int csarmQ = 0; csarmQ < nNumConsts && nStartConst + csarmQ < 128; csarmQ++ )
++					{ const float *cv = pValues + csarmQ * 4; if ( cv[0] != s_fCbcLast[nStartConst+csarmQ][0] || cv[1] != s_fCbcLast[nStartConst+csarmQ][1] || cv[2] != s_fCbcLast[nStartConst+csarmQ][2] || cv[3] != s_fCbcLast[nStartConst+csarmQ][3] ) { csarmCh = true; for ( int csarmK = 0; csarmK < 4; csarmK++ ) s_fCbcLast[nStartConst+csarmQ][csarmK] = cv[csarmK]; } }
++					if ( csarmCh && ( csarmIs31 ? ( s_nCbcDump31++ < 500 ) : ( s_nCbcDump++ < 500 ) ) )
 +					{
 +						FILE *f = fopen( "csarm_bind.txt", "a" );
 +						if ( f )
@@ -724,14 +732,32 @@
  				SetPixelShaderConstantInternal( nStartConst, pValues, nNumConsts, false );
  				break;
  			}
-@@ -9146,6 +9194,22 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
+@@ -8437,7 +8493,14 @@ void CShaderAPIDx8::ExecuteCommandBuffer( uint8 *pCmdBuf )
+ 				int nStartConst = GetData<int>( pCmdBuf + sizeof( int ) );
+ 				int nNumConsts = GetData<int>( pCmdBuf + 2 * sizeof( int ) );
+ 				float const *pValues = reinterpret_cast< float const *> ( pCmdBuf + 3 * sizeof( int ) );
+ 				pCmdBuf += nNumConsts * 4 * sizeof( float ) + 3 * sizeof( int );
++				{ // csarm r414: vertex constants on-change (modulation color watch)
++				  static float s_fVscLast[64][4]; static int s_nVscN = 0;
++				  bool csarmCh = false;
++				  for ( int csarmQ = 0; csarmQ < nNumConsts && nStartConst + csarmQ < 64; csarmQ++ )
++				  { const float *cv = pValues + csarmQ * 4; if ( cv[0] != s_fVscLast[nStartConst+csarmQ][0] || cv[1] != s_fVscLast[nStartConst+csarmQ][1] || cv[2] != s_fVscLast[nStartConst+csarmQ][2] || cv[3] != s_fVscLast[nStartConst+csarmQ][3] ) { csarmCh = true; for ( int csarmK = 0; csarmK < 4; csarmK++ ) s_fVscLast[nStartConst+csarmQ][csarmK] = cv[csarmK]; } }
++				  if ( csarmCh && ( nStartConst == 12 || ( nStartConst >= 25 && nStartConst <= 47 ) ) && s_nVscN++ < 300 ) { FILE *f = fopen( "csarm_bind.txt", "a" ); if ( f ) { fprintf( f, "VSCX reg=%d n=%d v=[%.3f %.3f %.3f %.3f]\n", nStartConst, nNumConsts, pValues[0], pValues[1], pValues[2], pValues[3] ); fclose( f ); } }
++				}
+ 				SetVertexShaderConstantInternal( nStartConst, pValues, nNumConsts, false );
+ 				break;
+ 			}
+@@ -9146,6 +9209,25 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
  					color[3] = scale;
  
  					SetPixelShaderConstantInternal( nReg, color.Base() );
 +					// csarm r394: c12 formula decoded - dump inputs and output
 +					{
 +						static int s_nPbcDump = 0;
-+						if ( s_nPbcDump++ < 24 )
++						static float s_fPbcLast[4];
++						bool csarmCh = ( color[0] != s_fPbcLast[0] || color[1] != s_fPbcLast[1] || color[2] != s_fPbcLast[2] || color[3] != s_fPbcLast[3] );
++						if ( csarmCh ) { s_fPbcLast[0] = color[0]; s_fPbcLast[1] = color[1]; s_fPbcLast[2] = color[2]; s_fPbcLast[3] = color[3]; }
++						if ( csarmCh && s_nPbcDump++ < 300 )
 +						{
 +							FILE *f = fopen( "csarm_bind.txt", "a" );
 +							if ( f )
@@ -747,14 +773,17 @@
  				}
  				else
  				{
-@@ -10235,6 +10299,22 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
+@@ -10235,6 +10317,25 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
  					color[3] = scale;
  
  					SetPixelShaderConstantInternal( nReg, color.Base() );
 +					// csarm r394: c12 formula decoded - dump inputs and output
 +					{
 +						static int s_nPbcDump = 0;
-+						if ( s_nPbcDump++ < 24 )
++						static float s_fPbcLast[4];
++						bool csarmCh = ( color[0] != s_fPbcLast[0] || color[1] != s_fPbcLast[1] || color[2] != s_fPbcLast[2] || color[3] != s_fPbcLast[3] );
++						if ( csarmCh ) { s_fPbcLast[0] = color[0]; s_fPbcLast[1] = color[1]; s_fPbcLast[2] = color[2]; s_fPbcLast[3] = color[3]; }
++						if ( csarmCh && s_nPbcDump++ < 300 )
 +						{
 +							FILE *f = fopen( "csarm_bind.txt", "a" );
 +							if ( f )
@@ -772,7 +801,27 @@
  				{
 --- a/materialsystem/stdshaders/lightmappedgeneric_dx9_helper.cpp
 +++ b/materialsystem/stdshaders/lightmappedgeneric_dx9_helper.cpp
-@@ -1446,6 +1446,13 @@ void DrawLightmappedGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** params,
+@@ -10,6 +10,7 @@
+ #include "BaseVSShader.h"
+ #include "shaderlib/commandbuilder.h"
+ #include "convar.h"
++#include <stdio.h>  // csarm r414 ambient probe
+ #include "lightmappedgeneric_ps20.inc"
+ #include "lightmappedgeneric_vs20.inc"
+ #include "lightmappedgeneric_ps20b.inc"
+@@ -1364,9 +1365,11 @@
+ 		else
+ 		{
+ 			// only do ambient light when not using flashlight
+ 			float vAmbientColor[4] = { mat_ambient_light_r.GetFloat(), mat_ambient_light_g.GetFloat(), mat_ambient_light_b.GetFloat(), 0.0f };
++			{ static int csarmAmbN = 0; if ( csarmAmbN++ < 3 ) { FILE *csarmF = fopen( "csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "CSARM AMBIENTCVAR was=(%.3f %.3f %.3f)\n", vAmbientColor[0], vAmbientColor[1], vAmbientColor[2] ); fclose( csarmF ); } } }
++			vAmbientColor[0] = vAmbientColor[1] = vAmbientColor[2] = 0.0f;	// csarm r414: cvar read suspected broken (red world); 0 = valid engine state
+ 			if ( g_pConfig->nFullbright == 1 )
+ 			{
+ 				vAmbientColor[0] = vAmbientColor[1] = vAmbientColor[2] = 0.0f;
+ 			}
+ 			DynamicCmdsOut.SetPixelShaderConstant( 31, vAmbientColor, 1 );
+@@ -1446,6 +1449,13 @@ void DrawLightmappedGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** params,
  			SET_DYNAMIC_PIXEL_SHADER_CMD( DynamicCmdsOut, lightmappedgeneric_ps20 );
  		}
  
@@ -786,7 +835,7 @@
  		DynamicCmdsOut.End();
  #ifdef _PS3
  		ShaderApiFast( pShaderAPI )->SetPixelShaderFogParams( 11 );
-@@ -1482,6 +1489,13 @@ void DrawLightmappedGeneric_DX9_FastPath( int *dynVSIdx, int *dynPSIdx, CBaseVSS
+@@ -1482,6 +1492,13 @@ void DrawLightmappedGeneric_DX9_FastPath( int *dynVSIdx, int *dynPSIdx, CBaseVSS
  		DynamicCmdsOut.BindEnvCubemapTexture( pShader, SHADER_SAMPLER2, TEXTURE_BINDFLAGS_NONE, info.m_nEnvmap, info.m_nEnvmapFrame );
  	}
  
