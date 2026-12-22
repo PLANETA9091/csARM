@@ -664,12 +664,27 @@
  #include "materialsystem/imaterialsystem.h"
  #include "materialsystem/itexture.h"
  #include "imaterialinternal.h"
-@@ -8100,6 +8102,33 @@ FORCEINLINE void CShaderAPIDx8::SetPixelShaderConstantInternal( int nStartConst,
+@@ -7453,7 +7455,8 @@
+ 	if( bMultiplyByToneMapScale && ( (!m_DynamicState.m_bFogGammaCorrectionDisabled) && (g_pHardwareConfig->GetHDRType() == HDR_TYPE_INTEGER ) ) )
+ 	{
+ 		vecFogColor.AsVector3D() *= m_ToneMappingScale.x;
+ 	}
+ 
++	{ static int csarmFogcN = 0; static float csarmFogcL[4]; if ( csarmFogcN < 80 && ( vecFogColor.x != csarmFogcL[0] || vecFogColor.y != csarmFogcL[1] || vecFogColor.z != csarmFogcL[2] || vecFogColor.w != csarmFogcL[3] ) ) { csarmFogcL[0] = vecFogColor.x; csarmFogcL[1] = vecFogColor.y; csarmFogcL[2] = vecFogColor.z; csarmFogcL[3] = vecFogColor.w; ++csarmFogcN; FILE *f = fopen( "csarm_bind.txt", "a" ); if ( f ) { fprintf( f, "FOGC v=[%.3f %.3f %.3f %.3f] tone=%.3f\n", vecFogColor.x, vecFogColor.y, vecFogColor.z, vecFogColor.w, m_ToneMappingScale.x ); fclose( f ); } } }
+ 	SetPixelShaderConstantInternal( LINEAR_FOG_COLOR, vecFogColor.Base() );
+ }
+@@ -7751,4 +7754,5 @@
+ void CShaderAPIDx8::SceneFogColor3ub( unsigned char r, unsigned char g, unsigned char b )
+ {
+ 	LOCK_SHADERAPI();
++	{ static int csarmSfcN = 0; static unsigned char csarmSfcL[3]; if ( csarmSfcN < 40 && ( r != csarmSfcL[0] || g != csarmSfcL[1] || b != csarmSfcL[2] ) ) { csarmSfcL[0] = r; csarmSfcL[1] = g; csarmSfcL[2] = b; ++csarmSfcN; FILE *f = fopen( "csarm_bind.txt", "a" ); if ( f ) { fprintf( f, "SFC r=%u g=%u b=%u\n", (unsigned)r, (unsigned)g, (unsigned)b ); fclose( f ); } } }
+ 	if( m_SceneFogColor[0] != r || m_SceneFogColor[1] != g || m_SceneFogColor[2] != b )
+@@ -8100,6 +8104,33 @@ FORCEINLINE void CShaderAPIDx8::SetPixelShaderConstantInternal( int nStartConst,
  
  void CShaderAPIDx8::SetPixelShaderConstant( int var, float const* pVec, int numVecs, bool bForce )
  {
 +	// csarm r400: separate counters - c12 spam must not starve the 29-31 ambient probe
-+	if ( var == 8 || var == 12 || var == 26 || ( var >= 29 && var <= 34 ) )
++	if ( var == 8 || var == 26 || ( var >= 29 && var <= 34 ) )
 +	{
 +		static int s_nApiDump = 0;
 +		static int s_nApiDump31 = 0;
@@ -698,12 +713,12 @@
  	SetPixelShaderConstantInternal( var, pVec, numVecs, bForce );
  }
  
-@@ -8409,6 +8438,33 @@ void CShaderAPIDx8::ExecuteCommandBuffer( uint8 *pCmdBuf )
+@@ -8409,6 +8440,33 @@ void CShaderAPIDx8::ExecuteCommandBuffer( uint8 *pCmdBuf )
  				int nNumConsts = GetData<int>( pCmdBuf + 2 * sizeof( int ) );
  				float const *pValues = reinterpret_cast< float const *> ( pCmdBuf + 3 * sizeof( int ) );
  				pCmdBuf += nNumConsts * 4 * sizeof( float ) + 3 * sizeof( int );
 +				// csarm r400: separate counters for c12 vs 29-31
-+				if ( nStartConst == 12 || ( nStartConst >= 29 && nStartConst <= 31 ) )
++				if ( nStartConst >= 26 && nStartConst <= 34 )
 +				{
 +					static int s_nCbcDump = 0;
 +					static int s_nCbcDump31 = 0;
@@ -732,7 +747,7 @@
  				SetPixelShaderConstantInternal( nStartConst, pValues, nNumConsts, false );
  				break;
  			}
-@@ -8437,7 +8493,14 @@ void CShaderAPIDx8::ExecuteCommandBuffer( uint8 *pCmdBuf )
+@@ -8437,7 +8495,14 @@ void CShaderAPIDx8::ExecuteCommandBuffer( uint8 *pCmdBuf )
  				int nStartConst = GetData<int>( pCmdBuf + sizeof( int ) );
  				int nNumConsts = GetData<int>( pCmdBuf + 2 * sizeof( int ) );
  				float const *pValues = reinterpret_cast< float const *> ( pCmdBuf + 3 * sizeof( int ) );
@@ -742,12 +757,12 @@
 +				  bool csarmCh = false;
 +				  for ( int csarmQ = 0; csarmQ < nNumConsts && nStartConst + csarmQ < 64; csarmQ++ )
 +				  { const float *cv = pValues + csarmQ * 4; if ( cv[0] != s_fVscLast[nStartConst+csarmQ][0] || cv[1] != s_fVscLast[nStartConst+csarmQ][1] || cv[2] != s_fVscLast[nStartConst+csarmQ][2] || cv[3] != s_fVscLast[nStartConst+csarmQ][3] ) { csarmCh = true; for ( int csarmK = 0; csarmK < 4; csarmK++ ) s_fVscLast[nStartConst+csarmQ][csarmK] = cv[csarmK]; } }
-+				  if ( csarmCh && ( nStartConst == 12 || ( nStartConst >= 25 && nStartConst <= 47 ) ) && s_nVscN++ < 300 ) { FILE *f = fopen( "csarm_bind.txt", "a" ); if ( f ) { fprintf( f, "VSCX reg=%d n=%d v=[%.3f %.3f %.3f %.3f]\n", nStartConst, nNumConsts, pValues[0], pValues[1], pValues[2], pValues[3] ); fclose( f ); } }
++				  if ( csarmCh && nStartConst >= 25 && nStartConst <= 47 && s_nVscN++ < 300 ) { FILE *f = fopen( "csarm_bind.txt", "a" ); if ( f ) { fprintf( f, "VSCX reg=%d n=%d v=[%.3f %.3f %.3f %.3f]\n", nStartConst, nNumConsts, pValues[0], pValues[1], pValues[2], pValues[3] ); fclose( f ); } }
 +				}
  				SetVertexShaderConstantInternal( nStartConst, pValues, nNumConsts, false );
  				break;
  			}
-@@ -9146,6 +9209,25 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
+@@ -9146,6 +9211,25 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
  					color[3] = scale;
  
  					SetPixelShaderConstantInternal( nReg, color.Base() );
@@ -773,7 +788,7 @@
  				}
  				else
  				{
-@@ -10235,6 +10317,25 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
+@@ -10235,6 +10319,25 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
  					color[3] = scale;
  
  					SetPixelShaderConstantInternal( nReg, color.Base() );
@@ -799,6 +814,11 @@
  				}
  				else
  				{
+@@ -16304,3 +16407,4 @@
+ 	// cFogEndOverFogRange, cFogOne, unused, cOOFogRange
+ 	SetPixelShaderConstantInternal( reg, fogParams, 1 );
++	{ static int csarmFogpN = 0; static float csarmFogpL[4]; if ( csarmFogpN < 80 && ( fogParams[0] != csarmFogpL[0] || fogParams[1] != csarmFogpL[1] || fogParams[2] != csarmFogpL[2] || fogParams[3] != csarmFogpL[3] ) ) { csarmFogpL[0] = fogParams[0]; csarmFogpL[1] = fogParams[1]; csarmFogpL[2] = fogParams[2]; csarmFogpL[3] = fogParams[3]; ++csarmFogpN; FILE *f = fopen( "csarm_bind.txt", "a" ); if ( f ) { fprintf( f, "FOGP reg=%d v=[%.4f %.4f %.4f %.4f]\n", reg, fogParams[0], fogParams[1], fogParams[2], fogParams[3] ); fclose( f ); } } }
+ }
 --- a/materialsystem/stdshaders/lightmappedgeneric_dx9_helper.cpp
 +++ b/materialsystem/stdshaders/lightmappedgeneric_dx9_helper.cpp
 @@ -10,6 +10,7 @@
