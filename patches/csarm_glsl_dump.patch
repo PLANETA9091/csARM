@@ -682,7 +682,7 @@
 +				fprintf( f, "API[%02d] reg=%d n=%d v=[%.3f %.3f %.3f %.3f]\n",
 +					csarmIs31 ? s_nApiDump31 : s_nApiDump, var, numVecs, pVec[0], pVec[1], pVec[2], pVec[3] );
 +				int csarmCov = var + numVecs;
-+				for ( int csarmR = 29; csarmR <= 31 && csarmR < csarmCov; csarmR++ )
++				for ( int csarmR = ( var > 29 ? var : 29 ); csarmR <= 31 && csarmR < csarmCov; csarmR++ )
 +				{
 +					const float *cv = pVec + ( csarmR - var ) * 4;
 +					fprintf( f, "APIR31 reg=%d c%d=[%.3f %.3f %.3f %.3f]\n", var, csarmR, cv[0], cv[1], cv[2], cv[3] );
@@ -712,7 +712,7 @@
 +							fprintf( f, "CBC[%02d] reg=%d n=%d v=[%.3f %.3f %.3f %.3f]\n",
 +								csarmIs31 ? s_nCbcDump31 : s_nCbcDump, nStartConst, nNumConsts, pValues[0], pValues[1], pValues[2], pValues[3] );
 +							int csarmCov = nStartConst + nNumConsts;
-+							for ( int csarmR = 29; csarmR <= 35 && csarmR < csarmCov; csarmR++ )
++							for ( int csarmR = ( nStartConst > 29 ? nStartConst : 29 ); csarmR <= 35 && csarmR < csarmCov; csarmR++ )
 +							{
 +								const float *cv = pValues + ( csarmR - nStartConst ) * 4;
 +								fprintf( f, "CBCRX reg=%d c%d=[%.3f %.3f %.3f %.3f]\n", nStartConst, csarmR, cv[0], cv[1], cv[2], cv[3] );
