@@ -1043,7 +1043,7 @@
  
  			if ( !pNewPair->m_valid )
  			{
-@@ -609,7 +600,46 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
+@@ -609,7 +600,61 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
  				tmZone( TELEMETRY_LEVEL2, TMZF_NONE, "PSUniformUpdate %u %u", firstDirtySlot, dirtySlotHighWater );
  #endif
  
@@ -1071,8 +1071,23 @@
 +				{ // csarm r420: full-range fragment upload - the dirty window was [0,31), slots 32+
 +				  // never reached the GPU while vlit reads pc[43..45] (light ramp source)
 +				  int csarmHW = MIN( m_drawingProgram[kGLMFragmentProgram]->m_descs[kGLMGLSL].m_highWater, 224 );
-+				  if ( csarmHW > 0 && m_pBoundPair->m_locFragmentParams >= 0 )
-+				    gGL->glUniform4fv( m_pBoundPair->m_locFragmentParams, csarmHW, &m_programParamsF[kGLMFragmentProgram].m_values[0][0] );
++				  if ( csarmHW >= 46 ) { // csarm r422: red-world A/B test - force grey light ramp
++				    float *csarmFV = &m_programParamsF[kGLMFragmentProgram].m_values[43][0];
++				    if ( csarmFV[0] == 0.0f && csarmFV[1] == 0.0f && csarmFV[2] == 0.0f && csarmFV[4] == 0.0f && csarmFV[8] == 0.0f )
++				    {
++				      for ( int csarmFI = 0; csarmFI < 3; csarmFI++ )
++				      {
++				        csarmFV[csarmFI*4+0] = csarmFV[csarmFI*4+1] = csarmFV[csarmFI*4+2] = 0.5f;
++				        csarmFV[csarmFI*4+3] = 1.0f;
++				      }
++				      static int csarmPsZeroN = 0;
++				      if ( csarmPsZeroN++ < 40 )
++				      {
++				        FILE *csarmF3 = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++				        if ( csarmF3 ) { fprintf( csarmF3, "PSZERO prog=%p hw=%d forced grey ramp 43..45\n", (void*)m_drawingProgram[kGLMFragmentProgram], csarmHW ); fclose( csarmF3 ); }
++				      }
++				    }
++				  }
 +				  { static int csarmPsFullN = 0; float *csarmV = &m_programParamsF[kGLMFragmentProgram].m_values[43][0];
 +				    if ( csarmHW > 45 && csarmPsFullN < 400 && ( csarmV[0] != 0.0f || csarmV[4] != 0.0f || csarmV[8] != 0.0f ) )
 +				    {
