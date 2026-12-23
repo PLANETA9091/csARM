@@ -151,7 +151,7 @@
  #include "togl/rendermechanism.h"
  
  #include "tier0/platform.h"
-@@ -848,6 +850,102 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,
+@@ -848,6 +850,164 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,
  	Assert( Stage < GetTotalSamplerCount() );
  	m_textures[Stage] = pTexture;
  	m_ctx->SetSamplerTex( Stage, pTexture ? pTexture->m_tex : NULL );
@@ -237,6 +237,68 @@
 +							csarmT->m_debugLabel ? csarmT->m_debugLabel : "?" );
 +						fclose( csarmF );
 +					}
++					{ // csarm r418: what the shader ACTUALLY sees when the world RT is read back
++						static int csarmProN = 0;
++						if ( csarmProN++ < 6 )
++						{
++							typedef void (*csarmAT_t)( unsigned );
++							typedef void (*csarmGPg_t)( unsigned, unsigned, int * );
++							typedef int (*csarmGAU_t)( unsigned, unsigned, int *, int *, int *, unsigned *, char * );
++							typedef int (*csarmGUL_t)( unsigned, const char * );
++							typedef void (*csarmGUf_t)( unsigned, int, float * );
++							static csarmAT_t csarmAT = (csarmAT_t)dlsym( RTLD_DEFAULT, "glActiveTexture" );
++							static csarmGPg_t csarmGPg = (csarmGPg_t)dlsym( RTLD_DEFAULT, "glGetProgramiv" );
++							static csarmGAU_t csarmGAU = (csarmGAU_t)dlsym( RTLD_DEFAULT, "glGetActiveUniform" );
++							static csarmGUL_t csarmGUL = (csarmGUL_t)dlsym( RTLD_DEFAULT, "glGetUniformLocation" );
++							static csarmGUf_t csarmGUf = (csarmGUf_t)dlsym( RTLD_DEFAULT, "glGetUniformfv" );
++							if ( csarmAT && csarmGPg && csarmGAU && csarmGUL && csarmGUf && csarmGetIV )
++							{
++								int csarmPA = 0; csarmGetIV( 0x84E0, &csarmPA );
++								unsigned csarmTb[8]; unsigned csarmUu;
++								for ( csarmUu = 0; csarmUu < 8; csarmUu++ ) { csarmAT( 0x84C0 + csarmUu ); csarmGetIV( 0x8069, (int *)&csarmTb[csarmUu] ); }
++								csarmAT( (unsigned)csarmPA );
++								int csarmPg = 0; csarmGetIV( 0x8B8D, &csarmPg );
++								FILE *csarmPf = fopen( "csarm_bind.txt", "a" );
++								if ( csarmPf )
++								{
++									fprintf( csarmPf, "PSTATE tex0..7=%u,%u,%u,%u,%u,%u,%u,%u prog=%d\n", csarmTb[0], csarmTb[1], csarmTb[2], csarmTb[3], csarmTb[4], csarmTb[5], csarmTb[6], csarmTb[7], csarmPg );
++									if ( csarmPg )
++									{
++										int csarmNU = 0; csarmGPg( csarmPg, 0x8B86, &csarmNU );
++										int csarmI; static const int csarmPcIdx[11] = { 8, 12, 26, 29, 30, 31, 33, 34, 43, 44, 45 };
++										for ( csarmI = 0; csarmI < csarmNU && csarmI < 48; csarmI++ )
++										{
++											char csarmNm[96]; int csarmLn = 0, csarmSz = 0; unsigned csarmTy = 0;
++											csarmGAU( csarmPg, csarmI, 96, &csarmLn, &csarmSz, &csarmTy, csarmNm );
++											int csarmLo = csarmGUL( csarmPg, csarmNm );
++											if ( csarmLo < 0 ) continue;
++											float csarmV[8];
++											if ( csarmTy == 0x8B5A || csarmTy == 0x8B62 || csarmTy == 0x8B63 )
++											{
++												csarmGUf( csarmPg, csarmLo, csarmV );
++												fprintf( csarmPf, "PSAMP %s=%d\n", csarmNm, (int)csarmV[0] );
++											}
++											else if ( csarmSz >= 16 && csarmNm[0] == 'p' && csarmNm[1] == 'c' )
++											{
++												int csarmQ;
++												for ( csarmQ = 0; csarmQ < 11; csarmQ++ )
++												{
++													csarmGUf( csarmPg, csarmLo + csarmPcIdx[csarmQ] * 4, csarmV );
++													fprintf( csarmPf, "PPC[%d]=[%.3f %.3f %.3f %.3f]\n", csarmPcIdx[csarmQ], csarmV[0], csarmV[1], csarmV[2], csarmV[3] );
++												}
++											}
++											else if ( csarmSz >= 4 )
++											{
++												csarmGUf( csarmPg, csarmLo, csarmV );
++												fprintf( csarmPf, "PUNI %s v=[%.3f %.3f %.3f %.3f]\n", csarmNm, csarmV[0], csarmV[1], csarmV[2], csarmV[3] );
++											}
++										}
++									}
++									fclose( csarmPf );
++								}
++							}
++						}
++					}
 +						static unsigned csarmTbRed[8] = {0,0,0,0,0,0,0,0}; static unsigned csarmTbAlbN = 0;
 +						if ( ( csarmTbN[csarmTbIdx] <= 2 ) || ( csarmRed && csarmTbRed[csarmTbIdx] < 3 ) || ( ( csarmT->m_texName == 332 || csarmT->m_texName == 345 || csarmT->m_texName == 605 ) && csarmTbAlbN < 6 ) )
 +					{
@@ -254,7 +316,7 @@
  	return S_OK;
  #endif
  }
-@@ -1337,7 +1426,22 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShaderConstantF
+@@ -1337,7 +1497,22 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShaderConstantF
  	TOGL_NULL_DEVICE_CHECK;
  	Assert( GetCurrentOwnerThreadId() == ThreadGetCurrentId() );
  	m_ctx->SetProgramParametersF( kGLMFragmentProgram, StartRegister, (float *)pConstantData, Vector4fCount );
