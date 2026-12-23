@@ -1043,7 +1043,7 @@
  
  			if ( !pNewPair->m_valid )
  			{
-@@ -609,7 +600,45 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
+@@ -609,7 +600,46 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
  				tmZone( TELEMETRY_LEVEL2, TMZF_NONE, "PSUniformUpdate %u %u", firstDirtySlot, dirtySlotHighWater );
  #endif
  
@@ -1087,6 +1087,7 @@
 +				        fclose( csarmF2 );
 +				      }
 +				    } }
++				}
  
  				GL_BATCH_PERF( m_nTotalPSUniformCalls++; )
  				GL_BATCH_PERF( m_nTotalPSUniformsSet += dirtySlotHighWater - firstDirtySlot; )
