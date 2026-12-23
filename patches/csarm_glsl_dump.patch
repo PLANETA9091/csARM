@@ -195,7 +195,7 @@
 +			unsigned csarmFm = csarmT->m_layout ? (unsigned)csarmT->m_layout->m_key.m_texFormat : 0;
 +			{ static unsigned csarmEligN[8] = {0,0,0,0,0,0,0,0}; if ( csarmEligN[Stage] < 200 ) { ++csarmEligN[Stage]; FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "TBRB s%u ELIG name=%u lay=%d W=%u H=%u nb=%d\n", (unsigned)Stage, csarmT->m_texName, csarmT->m_layout ? 1 : 0, csarmW, csarmH, csarmT->m_backing ? 1 : 0 ); fclose( csarmF ); } } }
 +			int csarmWant = 0;
-+			if ( Stage == 1 || ( !csarmT->m_backing && csarmW >= 256 ) ) csarmWant = 1;
++			if ( Stage == 1 || ( !csarmT->m_backing && csarmW >= 256 ) || ( ( csarmT->m_texName == 332 || csarmT->m_texName == 345 || csarmT->m_texName == 605 ) ) ) csarmWant = 1;
 +			if ( Stage == 1 && csarmW == 512 && csarmH == 256 && csarmT->m_backing ) csarmWant = 1;
 +			{ static unsigned csarmElig2N[8] = {0,0,0,0,0,0,0,0}; if ( csarmElig2N[Stage] < 200 ) { ++csarmElig2N[Stage]; FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "TBRB s%u ELIG2 name=%u want=%d\n", (unsigned)Stage, csarmT->m_texName, csarmWant ); fclose( csarmF ); } } }
 +			if ( csarmWant && ( csarmW == 0 || csarmH == 0 || csarmW * csarmH > 2048 * 2048 ) ) { FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "TBRB s%u SKIP %ux%u (oversize)\n", (unsigned)Stage, csarmW, csarmH ); fclose( csarmF ); } csarmWant = 0; }
@@ -237,10 +237,10 @@
 +							csarmT->m_debugLabel ? csarmT->m_debugLabel : "?" );
 +						fclose( csarmF );
 +					}
-+					static unsigned csarmTbRed[8] = {0,0,0,0,0,0,0,0};
-+					if ( ( csarmTbN[csarmTbIdx] <= 2 ) || ( csarmRed && csarmTbRed[csarmTbIdx] < 3 ) )
++						static unsigned csarmTbRed[8] = {0,0,0,0,0,0,0,0}; static unsigned csarmTbAlbN = 0;
++						if ( ( csarmTbN[csarmTbIdx] <= 2 ) || ( csarmRed && csarmTbRed[csarmTbIdx] < 3 ) || ( ( csarmT->m_texName == 332 || csarmT->m_texName == 345 || csarmT->m_texName == 605 ) && csarmTbAlbN < 6 ) )
 +					{
-+						unsigned csarmDn = ( csarmTbN[csarmTbIdx] <= 2 ) ? csarmTbN[csarmTbIdx] : ( ++csarmTbRed[csarmTbIdx] + 2 );
++							unsigned csarmDn = ( csarmTbN[csarmTbIdx] <= 2 ) ? csarmTbN[csarmTbIdx] : ( csarmRed ? ( ++csarmTbRed[csarmTbIdx] + 2 ) : ( ++csarmTbAlbN + 30 ) );
 +						char csarmP2[128];
 +						snprintf( csarmP2, sizeof(csarmP2), "/data/data/com.csarm.port/files/csarm_tbrb_s%u_%u.rgb", (unsigned)Stage, csarmDn );
 +						FILE *csarmG = fopen( csarmP2, "wb" );
@@ -689,11 +689,11 @@
 +		static int s_nApiDump = 0;
 +		static int s_nApiDump31 = 0;
 +		bool csarmIs31 = ( var >= 29 && var <= 31 );
-+		static float s_fApiLast[35][4];
++		static float s_fApiLast[35][4]; static int s_fApiCnt[35];
 +		bool csarmCh = false;
 +		for ( int csarmQ = 0; csarmQ < numVecs && var + csarmQ < 35; csarmQ++ )
 +		{ const float *cv = pVec + csarmQ * 4; if ( cv[0] != s_fApiLast[var+csarmQ][0] || cv[1] != s_fApiLast[var+csarmQ][1] || cv[2] != s_fApiLast[var+csarmQ][2] || cv[3] != s_fApiLast[var+csarmQ][3] ) { csarmCh = true; for ( int csarmK = 0; csarmK < 4; csarmK++ ) s_fApiLast[var+csarmQ][csarmK] = cv[csarmK]; } }
-+		if ( csarmCh && ( csarmIs31 ? ( s_nApiDump31++ < 500 ) : ( s_nApiDump++ < 500 ) ) )
++		if ( csarmCh && ( csarmIs31 ? ( s_nApiDump31++ < 500 ) : ( ++s_fApiCnt[var < 35 ? var : 34] < 60 ) ) )
 +		{
 +			FILE *f = fopen( "csarm_bind.txt", "a" );
 +			if ( f )
@@ -723,11 +723,11 @@
 +					static int s_nCbcDump = 0;
 +					static int s_nCbcDump31 = 0;
 +					bool csarmIs31 = ( nStartConst >= 29 && nStartConst <= 31 );
-+					static float s_fCbcLast[128][4];
++					static float s_fCbcLast[128][4]; static int s_fCbcCnt[128];
 +					bool csarmCh = false;
 +					for ( int csarmQ = 0; csarmQ < nNumConsts && nStartConst + csarmQ < 128; csarmQ++ )
 +					{ const float *cv = pValues + csarmQ * 4; if ( cv[0] != s_fCbcLast[nStartConst+csarmQ][0] || cv[1] != s_fCbcLast[nStartConst+csarmQ][1] || cv[2] != s_fCbcLast[nStartConst+csarmQ][2] || cv[3] != s_fCbcLast[nStartConst+csarmQ][3] ) { csarmCh = true; for ( int csarmK = 0; csarmK < 4; csarmK++ ) s_fCbcLast[nStartConst+csarmQ][csarmK] = cv[csarmK]; } }
-+					if ( csarmCh && ( csarmIs31 ? ( s_nCbcDump31++ < 500 ) : ( s_nCbcDump++ < 500 ) ) )
++					if ( csarmCh && ( csarmIs31 ? ( s_nCbcDump31++ < 500 ) : ( ++s_fCbcCnt[nStartConst < 128 ? nStartConst : 127] < 60 ) ) )
 +					{
 +						FILE *f = fopen( "csarm_bind.txt", "a" );
 +						if ( f )
@@ -753,11 +753,11 @@
  				float const *pValues = reinterpret_cast< float const *> ( pCmdBuf + 3 * sizeof( int ) );
  				pCmdBuf += nNumConsts * 4 * sizeof( float ) + 3 * sizeof( int );
 +				{ // csarm r414: vertex constants on-change (modulation color watch)
-+				  static float s_fVscLast[64][4]; static int s_nVscN = 0;
++				  static float s_fVscLast[64][4]; static int s_fVscCnt[64];
 +				  bool csarmCh = false;
 +				  for ( int csarmQ = 0; csarmQ < nNumConsts && nStartConst + csarmQ < 64; csarmQ++ )
 +				  { const float *cv = pValues + csarmQ * 4; if ( cv[0] != s_fVscLast[nStartConst+csarmQ][0] || cv[1] != s_fVscLast[nStartConst+csarmQ][1] || cv[2] != s_fVscLast[nStartConst+csarmQ][2] || cv[3] != s_fVscLast[nStartConst+csarmQ][3] ) { csarmCh = true; for ( int csarmK = 0; csarmK < 4; csarmK++ ) s_fVscLast[nStartConst+csarmQ][csarmK] = cv[csarmK]; } }
-+				  if ( csarmCh && nStartConst >= 25 && nStartConst <= 47 && s_nVscN++ < 300 ) { FILE *f = fopen( "csarm_bind.txt", "a" ); if ( f ) { fprintf( f, "VSCX reg=%d n=%d v=[%.3f %.3f %.3f %.3f]\n", nStartConst, nNumConsts, pValues[0], pValues[1], pValues[2], pValues[3] ); fclose( f ); } }
++				  if ( csarmCh && ++s_fVscCnt[nStartConst < 64 ? nStartConst : 63] < 30 ) { FILE *f = fopen( "csarm_bind.txt", "a" ); if ( f ) { fprintf( f, "VSCX reg=%d n=%d v=[%.3f %.3f %.3f %.3f]\n", nStartConst, nNumConsts, pValues[0], pValues[1], pValues[2], pValues[3] ); fclose( f ); } }
 +				}
  				SetVertexShaderConstantInternal( nStartConst, pValues, nNumConsts, false );
  				break;
@@ -814,7 +814,12 @@
  				}
  				else
  				{
-@@ -16304,3 +16407,4 @@
+@@ -14304,3 +14407,4 @@
+ 	vecCube[4].Init( pAmbient[4].x, pAmbient[4].y, pAmbient[4].z, 1.0f );
+ 	vecCube[5].Init( pAmbient[5].x, pAmbient[5].y, pAmbient[5].z, 1.0f );
++	{ static int csarmAcN = 0; static float csarmAcL[6][3]; bool csarmAcCh = false; for ( int csarmQ = 0; csarmQ < 6; csarmQ++ ) { if ( pAmbient[csarmQ].x != csarmAcL[csarmQ][0] || pAmbient[csarmQ].y != csarmAcL[csarmQ][1] || pAmbient[csarmQ].z != csarmAcL[csarmQ][2] ) { csarmAcCh = true; csarmAcL[csarmQ][0] = pAmbient[csarmQ].x; csarmAcL[csarmQ][1] = pAmbient[csarmQ].y; csarmAcL[csarmQ][2] = pAmbient[csarmQ].z; } } if ( csarmAcCh && csarmAcN++ < 40 ) { FILE *csarmF = fopen( "csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "ACUBE 0=(%.2f %.2f %.2f) 1=(%.2f %.2f %.2f) 2=(%.2f %.2f %.2f) 3=(%.2f %.2f %.2f) 4=(%.2f %.2f %.2f) 5=(%.2f %.2f %.2f)\n", pAmbient[0].x, pAmbient[0].y, pAmbient[0].z, pAmbient[1].x, pAmbient[1].y, pAmbient[1].z, pAmbient[2].x, pAmbient[2].y, pAmbient[2].z, pAmbient[3].x, pAmbient[3].y, pAmbient[3].z, pAmbient[4].x, pAmbient[4].y, pAmbient[4].z, pAmbient[5].x, pAmbient[5].y, pAmbient[5].z ); fclose( csarmF ); } } }
+ }
+@@ -16304,3 +16408,4 @@
  	// cFogEndOverFogRange, cFogOne, unused, cOOFogRange
  	SetPixelShaderConstantInternal( reg, fogParams, 1 );
 +	{ static int csarmFogpN = 0; static float csarmFogpL[4]; if ( csarmFogpN < 80 && ( fogParams[0] != csarmFogpL[0] || fogParams[1] != csarmFogpL[1] || fogParams[2] != csarmFogpL[2] || fogParams[3] != csarmFogpL[3] ) ) { csarmFogpL[0] = fogParams[0]; csarmFogpL[1] = fogParams[1]; csarmFogpL[2] = fogParams[2]; csarmFogpL[3] = fogParams[3]; ++csarmFogpN; FILE *f = fopen( "csarm_bind.txt", "a" ); if ( f ) { fprintf( f, "FOGP reg=%d v=[%.4f %.4f %.4f %.4f]\n", reg, fogParams[0], fogParams[1], fogParams[2], fogParams[3] ); fclose( f ); } } }
