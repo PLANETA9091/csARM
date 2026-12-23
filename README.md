@@ -13,6 +13,7 @@ csARM/
 │   ├── trybuild.sh      # компиляция одного модуля (NDK clang; .vpc или .txt список)
 │   ├── setup_source.sh  # скачивание зеркала + применение патчей (идемпотентно)
 │   ├── setup_proto.sh   # protoc 2.5.0 (кэш .cache/protoc25) + регенерация genproto
+│   ├── setup_vphysics.sh # скачивание + сборка физики (IVP/Havok)
 │   ├── link.sh          # линковка .so (libprotobuf → tier* → подсистемы → engine/game)
 │   └── protocompat.h    # forced-include: byteswap (glibc/bionic-safe)
 ├── thirdparty/pb25shim/ # aarch64-атомики для protobuf 2.5.0 (std::atomic)
