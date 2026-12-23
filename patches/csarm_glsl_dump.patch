@@ -151,7 +151,7 @@
  #include "togl/rendermechanism.h"
  
  #include "tier0/platform.h"
-@@ -848,6 +850,164 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,
+@@ -848,6 +850,102 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,
  	Assert( Stage < GetTotalSamplerCount() );
  	m_textures[Stage] = pTexture;
  	m_ctx->SetSamplerTex( Stage, pTexture ? pTexture->m_tex : NULL );
@@ -237,68 +237,6 @@
 +							csarmT->m_debugLabel ? csarmT->m_debugLabel : "?" );
 +						fclose( csarmF );
 +					}
-+					{ // csarm r418: what the shader ACTUALLY sees when the world RT is read back
-+						static int csarmProN = 0;
-+						if ( csarmProN++ < 6 )
-+						{
-+							typedef void (*csarmAT_t)( unsigned );
-+							typedef void (*csarmGPg_t)( unsigned, unsigned, int * );
-+							typedef int (*csarmGAU_t)( unsigned, unsigned, int, int *, int *, unsigned *, char * );
-+							typedef int (*csarmGUL_t)( unsigned, const char * );
-+							typedef void (*csarmGUf_t)( unsigned, int, float * );
-+							static csarmAT_t csarmAT = (csarmAT_t)dlsym( RTLD_DEFAULT, "glActiveTexture" );
-+							static csarmGPg_t csarmGPg = (csarmGPg_t)dlsym( RTLD_DEFAULT, "glGetProgramiv" );
-+							static csarmGAU_t csarmGAU = (csarmGAU_t)dlsym( RTLD_DEFAULT, "glGetActiveUniform" );
-+							static csarmGUL_t csarmGUL = (csarmGUL_t)dlsym( RTLD_DEFAULT, "glGetUniformLocation" );
-+							static csarmGUf_t csarmGUf = (csarmGUf_t)dlsym( RTLD_DEFAULT, "glGetUniformfv" );
-+							if ( csarmAT && csarmGPg && csarmGAU && csarmGUL && csarmGUf && csarmGetIV )
-+							{
-+								int csarmPA = 0; csarmGetIV( 0x84E0, &csarmPA );
-+								unsigned csarmTb[8]; unsigned csarmUu;
-+								for ( csarmUu = 0; csarmUu < 8; csarmUu++ ) { csarmAT( 0x84C0 + csarmUu ); csarmGetIV( 0x8069, (int *)&csarmTb[csarmUu] ); }
-+								csarmAT( (unsigned)csarmPA );
-+								int csarmPg = 0; csarmGetIV( 0x8B8D, &csarmPg );
-+								FILE *csarmPf = fopen( "csarm_bind.txt", "a" );
-+								if ( csarmPf )
-+								{
-+									fprintf( csarmPf, "PSTATE tex0..7=%u,%u,%u,%u,%u,%u,%u,%u prog=%d\n", csarmTb[0], csarmTb[1], csarmTb[2], csarmTb[3], csarmTb[4], csarmTb[5], csarmTb[6], csarmTb[7], csarmPg );
-+									if ( csarmPg )
-+									{
-+										int csarmNU = 0; csarmGPg( csarmPg, 0x8B86, &csarmNU );
-+										int csarmI; static const int csarmPcIdx[11] = { 8, 12, 26, 29, 30, 31, 33, 34, 43, 44, 45 };
-+										for ( csarmI = 0; csarmI < csarmNU && csarmI < 48; csarmI++ )
-+										{
-+											char csarmNm[96]; int csarmLn = 0, csarmSz = 0; unsigned csarmTy = 0;
-+											csarmGAU( csarmPg, csarmI, 96, &csarmLn, &csarmSz, &csarmTy, csarmNm );
-+											int csarmLo = csarmGUL( csarmPg, csarmNm );
-+											if ( csarmLo < 0 ) continue;
-+											float csarmV[8];
-+											if ( csarmTy == 0x8B5A || csarmTy == 0x8B62 || csarmTy == 0x8B63 )
-+											{
-+												csarmGUf( csarmPg, csarmLo, csarmV );
-+												fprintf( csarmPf, "PSAMP %s=%d\n", csarmNm, (int)csarmV[0] );
-+											}
-+											else if ( csarmSz >= 16 && csarmNm[0] == 'p' && csarmNm[1] == 'c' )
-+											{
-+												int csarmQ;
-+												for ( csarmQ = 0; csarmQ < 11; csarmQ++ )
-+												{
-+													csarmGUf( csarmPg, csarmLo + csarmPcIdx[csarmQ] * 4, csarmV );
-+													fprintf( csarmPf, "PPC[%d]=[%.3f %.3f %.3f %.3f]\n", csarmPcIdx[csarmQ], csarmV[0], csarmV[1], csarmV[2], csarmV[3] );
-+												}
-+											}
-+											else if ( csarmSz >= 4 )
-+											{
-+												csarmGUf( csarmPg, csarmLo, csarmV );
-+												fprintf( csarmPf, "PUNI %s v=[%.3f %.3f %.3f %.3f]\n", csarmNm, csarmV[0], csarmV[1], csarmV[2], csarmV[3] );
-+											}
-+										}
-+									}
-+									fclose( csarmPf );
-+								}
-+							}
-+						}
-+					}
 +						static unsigned csarmTbRed[8] = {0,0,0,0,0,0,0,0}; static unsigned csarmTbAlbN = 0;
 +						if ( ( csarmTbN[csarmTbIdx] <= 2 ) || ( csarmRed && csarmTbRed[csarmTbIdx] < 3 ) || ( ( csarmT->m_texName == 332 || csarmT->m_texName == 345 || csarmT->m_texName == 605 ) && csarmTbAlbN < 6 ) )
 +					{
@@ -316,7 +254,7 @@
  	return S_OK;
  #endif
  }
-@@ -1337,7 +1497,22 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShaderConstantF
+@@ -1337,7 +1435,22 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShaderConstantF
  	TOGL_NULL_DEVICE_CHECK;
  	Assert( GetCurrentOwnerThreadId() == ThreadGetCurrentId() );
  	m_ctx->SetProgramParametersF( kGLMFragmentProgram, StartRegister, (float *)pConstantData, Vector4fCount );
@@ -741,7 +679,7 @@
  	LOCK_SHADERAPI();
 +	{ static int csarmSfcN = 0; static unsigned char csarmSfcL[3]; if ( csarmSfcN < 40 && ( r != csarmSfcL[0] || g != csarmSfcL[1] || b != csarmSfcL[2] ) ) { csarmSfcL[0] = r; csarmSfcL[1] = g; csarmSfcL[2] = b; ++csarmSfcN; FILE *f = fopen( "csarm_bind.txt", "a" ); if ( f ) { fprintf( f, "SFC r=%u g=%u b=%u\n", (unsigned)r, (unsigned)g, (unsigned)b ); fclose( f ); } } }
  	if( m_SceneFogColor[0] != r || m_SceneFogColor[1] != g || m_SceneFogColor[2] != b )
-@@ -8100,6 +8104,33 @@ FORCEINLINE void CShaderAPIDx8::SetPixelShaderConstantInternal( int nStartConst,
+@@ -8100,6 +8104,54 @@ FORCEINLINE void CShaderAPIDx8::SetPixelShaderConstantInternal( int nStartConst,
  
  void CShaderAPIDx8::SetPixelShaderConstant( int var, float const* pVec, int numVecs, bool bForce )
  {
@@ -772,10 +710,31 @@
 +			}
 +		}
 +	}
++	// csarm r419: vlit light bilerp source regs 43/44/45 (PS)
++	if ( var >= 40 && var <= 47 )
++	{
++		static int s_nApiDump44 = 0;
++		static float s_fApi44Last[64][4];
++		bool csarmCh44 = false;
++		for ( int csarmQ = 0; csarmQ < numVecs && var + csarmQ < 64; csarmQ++ )
++		{ const float *cv = pVec + csarmQ * 4; if ( cv[0] != s_fApi44Last[var+csarmQ][0] || cv[1] != s_fApi44Last[var+csarmQ][1] || cv[2] != s_fApi44Last[var+csarmQ][2] || cv[3] != s_fApi44Last[var+csarmQ][3] ) { csarmCh44 = true; for ( int csarmW = 0; csarmW < 4; csarmW++ ) s_fApi44Last[var+csarmQ][csarmW] = cv[csarmW]; } }
++		if ( csarmCh44 && s_nApiDump44 < 300 )
++		{
++			++s_nApiDump44;
++			FILE *f = fopen( "csarm_bind.txt", "a" );
++			if ( f )
++			{
++				fprintf( f, "API44 reg=%d n=%d v=[%.3f %.3f %.3f %.3f]\n", var, numVecs, pVec[0], pVec[1], pVec[2], pVec[3] );
++				for ( int csarmQ = 0; csarmQ < numVecs && var + csarmQ < 64; csarmQ++ )
++				{ const float *cv = pVec + csarmQ * 4; fprintf( f, "API44R reg=%d c%d=[%.3f %.3f %.3f %.3f]\n", var, var + csarmQ, cv[0], cv[1], cv[2], cv[3] ); }
++				fclose( f );
++			}
++		}
++	}
  	SetPixelShaderConstantInternal( var, pVec, numVecs, bForce );
  }
  
-@@ -8409,6 +8440,33 @@ void CShaderAPIDx8::ExecuteCommandBuffer( uint8 *pCmdBuf )
+@@ -8409,6 +8461,54 @@ void CShaderAPIDx8::ExecuteCommandBuffer( uint8 *pCmdBuf )
  				int nNumConsts = GetData<int>( pCmdBuf + 2 * sizeof( int ) );
  				float const *pValues = reinterpret_cast< float const *> ( pCmdBuf + 3 * sizeof( int ) );
  				pCmdBuf += nNumConsts * 4 * sizeof( float ) + 3 * sizeof( int );
@@ -806,10 +765,31 @@
 +						}
 +					}
 +				}
++					// csarm r419: vlit light regs 43/44/45 via command buffer
++					if ( nStartConst >= 40 && nStartConst <= 47 )
++					{
++						static int s_nCbcDump44 = 0;
++						static float s_fCbc44Last[64][4];
++						bool csarmCh44 = false;
++						for ( int csarmQ = 0; csarmQ < nNumConsts && nStartConst + csarmQ < 64; csarmQ++ )
++						{ const float *cv = pValues + csarmQ * 4; if ( cv[0] != s_fCbc44Last[nStartConst+csarmQ][0] || cv[1] != s_fCbc44Last[nStartConst+csarmQ][1] || cv[2] != s_fCbc44Last[nStartConst+csarmQ][2] || cv[3] != s_fCbc44Last[nStartConst+csarmQ][3] ) { csarmCh44 = true; for ( int csarmW = 0; csarmW < 4; csarmW++ ) s_fCbc44Last[nStartConst+csarmQ][csarmW] = cv[csarmW]; } }
++						if ( csarmCh44 && s_nCbcDump44 < 300 )
++						{
++							++s_nCbcDump44;
++							FILE *f = fopen( "csarm_bind.txt", "a" );
++							if ( f )
++							{
++								fprintf( f, "CBC44 reg=%d n=%d v=[%.3f %.3f %.3f %.3f]\n", nStartConst, nNumConsts, pValues[0], pValues[1], pValues[2], pValues[3] );
++								for ( int csarmQ = 0; csarmQ < nNumConsts && nStartConst + csarmQ < 64; csarmQ++ )
++								{ const float *cv = pValues + csarmQ * 4; fprintf( f, "CBC44R reg=%d c%d=[%.3f %.3f %.3f %.3f]\n", nStartConst, nStartConst + csarmQ, cv[0], cv[1], cv[2], cv[3] ); }
++								fclose( f );
++							}
++						}
++					}
  				SetPixelShaderConstantInternal( nStartConst, pValues, nNumConsts, false );
  				break;
  			}
-@@ -8437,7 +8495,14 @@ void CShaderAPIDx8::ExecuteCommandBuffer( uint8 *pCmdBuf )
+@@ -8437,7 +8537,14 @@ void CShaderAPIDx8::ExecuteCommandBuffer( uint8 *pCmdBuf )
  				int nStartConst = GetData<int>( pCmdBuf + sizeof( int ) );
  				int nNumConsts = GetData<int>( pCmdBuf + 2 * sizeof( int ) );
  				float const *pValues = reinterpret_cast< float const *> ( pCmdBuf + 3 * sizeof( int ) );
@@ -824,7 +804,7 @@
  				SetVertexShaderConstantInternal( nStartConst, pValues, nNumConsts, false );
  				break;
  			}
-@@ -9146,6 +9211,25 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
+@@ -9146,6 +9253,25 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
  					color[3] = scale;
  
  					SetPixelShaderConstantInternal( nReg, color.Base() );
@@ -850,7 +830,7 @@
  				}
  				else
  				{
-@@ -10235,6 +10319,25 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
+@@ -10235,6 +10361,25 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
  					color[3] = scale;
  
  					SetPixelShaderConstantInternal( nReg, color.Base() );
@@ -876,12 +856,12 @@
  				}
  				else
  				{
-@@ -14304,3 +14407,4 @@
+@@ -14304,3 +14449,4 @@
  	vecCube[4].Init( pAmbient[4].x, pAmbient[4].y, pAmbient[4].z, 1.0f );
  	vecCube[5].Init( pAmbient[5].x, pAmbient[5].y, pAmbient[5].z, 1.0f );
 +	{ static int csarmAcN = 0; static float csarmAcL[6][3]; bool csarmAcCh = false; for ( int csarmQ = 0; csarmQ < 6; csarmQ++ ) { if ( pAmbient[csarmQ].x != csarmAcL[csarmQ][0] || pAmbient[csarmQ].y != csarmAcL[csarmQ][1] || pAmbient[csarmQ].z != csarmAcL[csarmQ][2] ) { csarmAcCh = true; csarmAcL[csarmQ][0] = pAmbient[csarmQ].x; csarmAcL[csarmQ][1] = pAmbient[csarmQ].y; csarmAcL[csarmQ][2] = pAmbient[csarmQ].z; } } if ( csarmAcCh && csarmAcN++ < 40 ) { FILE *csarmF = fopen( "csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "ACUBE 0=(%.2f %.2f %.2f) 1=(%.2f %.2f %.2f) 2=(%.2f %.2f %.2f) 3=(%.2f %.2f %.2f) 4=(%.2f %.2f %.2f) 5=(%.2f %.2f %.2f)\n", pAmbient[0].x, pAmbient[0].y, pAmbient[0].z, pAmbient[1].x, pAmbient[1].y, pAmbient[1].z, pAmbient[2].x, pAmbient[2].y, pAmbient[2].z, pAmbient[3].x, pAmbient[3].y, pAmbient[3].z, pAmbient[4].x, pAmbient[4].y, pAmbient[4].z, pAmbient[5].x, pAmbient[5].y, pAmbient[5].z ); fclose( csarmF ); } } }
  }
-@@ -16304,3 +16408,4 @@
+@@ -16304,3 +16450,4 @@
  	// cFogEndOverFogRange, cFogOne, unused, cOOFogRange
  	SetPixelShaderConstantInternal( reg, fogParams, 1 );
 +	{ static int csarmFogpN = 0; static float csarmFogpL[4]; if ( csarmFogpN < 80 && ( fogParams[0] != csarmFogpL[0] || fogParams[1] != csarmFogpL[1] || fogParams[2] != csarmFogpL[2] || fogParams[3] != csarmFogpL[3] ) ) { csarmFogpL[0] = fogParams[0]; csarmFogpL[1] = fogParams[1]; csarmFogpL[2] = fogParams[2]; csarmFogpL[3] = fogParams[3]; ++csarmFogpN; FILE *f = fopen( "csarm_bind.txt", "a" ); if ( f ) { fprintf( f, "FOGP reg=%d v=[%.4f %.4f %.4f %.4f]\n", reg, fogParams[0], fogParams[1], fogParams[2], fogParams[3] ); fclose( f ); } } }
