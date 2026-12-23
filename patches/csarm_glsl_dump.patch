@@ -1043,7 +1043,7 @@
  
  			if ( !pNewPair->m_valid )
  			{
-@@ -609,7 +600,27 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
+@@ -609,7 +600,45 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
  				tmZone( TELEMETRY_LEVEL2, TMZF_NONE, "PSUniformUpdate %u %u", firstDirtySlot, dirtySlotHighWater );
  #endif
  
@@ -1068,7 +1068,25 @@
 +					}
 +				}
 +			}
-+				gGL->glUniform4fv( m_pBoundPair->m_locFragmentParams + firstDirtySlot, dirtySlotHighWater - firstDirtySlot, &m_programParamsF[kGLMFragmentProgram].m_values[firstDirtySlot][0] );
++				{ // csarm r420: full-range fragment upload - the dirty window was [0,31), slots 32+
++				  // never reached the GPU while vlit reads pc[43..45] (light ramp source)
++				  int csarmHW = MIN( m_drawingProgram[kGLMFragmentProgram]->m_descs[kGLMGLSL].m_highWater, 224 );
++				  if ( csarmHW > 0 && m_pBoundPair->m_locFragmentParams >= 0 )
++				    gGL->glUniform4fv( m_pBoundPair->m_locFragmentParams, csarmHW, &m_programParamsF[kGLMFragmentProgram].m_values[0][0] );
++				  { static int csarmPsFullN = 0; float *csarmV = &m_programParamsF[kGLMFragmentProgram].m_values[43][0];
++				    if ( csarmHW > 45 && csarmPsFullN < 400 && ( csarmV[0] != 0.0f || csarmV[4] != 0.0f || csarmV[8] != 0.0f ) )
++				    {
++				      ++csarmPsFullN;
++				      FILE *csarmF2 = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++				      if ( csarmF2 )
++				      {
++				        fprintf( csarmF2, "PSFULL prog=%p hw=%d rng=[%d,%d) v43=%.3f,%.3f,%.3f,%.3f v44=%.3f,%.3f,%.3f,%.3f v45=%.3f,%.3f,%.3f,%.3f v46=%.3f,%.3f,%.3f,%.3f\n",
++				          (void*)m_drawingProgram[kGLMFragmentProgram], csarmHW, firstDirtySlot, dirtySlotHighWater,
++				          csarmV[0], csarmV[1], csarmV[2], csarmV[3], csarmV[4], csarmV[5], csarmV[6], csarmV[7],
++				          csarmV[8], csarmV[9], csarmV[10], csarmV[11], csarmV[12], csarmV[13], csarmV[14], csarmV[15] );
++				        fclose( csarmF2 );
++				      }
++				    } }
  
  				GL_BATCH_PERF( m_nTotalPSUniformCalls++; )
  				GL_BATCH_PERF( m_nTotalPSUniformsSet += dirtySlotHighWater - firstDirtySlot; )
