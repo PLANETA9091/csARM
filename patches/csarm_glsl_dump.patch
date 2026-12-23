@@ -243,7 +243,7 @@
 +						{
 +							typedef void (*csarmAT_t)( unsigned );
 +							typedef void (*csarmGPg_t)( unsigned, unsigned, int * );
-+							typedef int (*csarmGAU_t)( unsigned, unsigned, int *, int *, int *, unsigned *, char * );
++							typedef int (*csarmGAU_t)( unsigned, unsigned, int, int *, int *, unsigned *, char * );
 +							typedef int (*csarmGUL_t)( unsigned, const char * );
 +							typedef void (*csarmGUf_t)( unsigned, int, float * );
 +							static csarmAT_t csarmAT = (csarmAT_t)dlsym( RTLD_DEFAULT, "glActiveTexture" );
