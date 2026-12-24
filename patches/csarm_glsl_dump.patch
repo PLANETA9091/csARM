@@ -151,7 +151,7 @@
  #include "togl/rendermechanism.h"
  
  #include "tier0/platform.h"
-@@ -848,6 +850,134 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,
+@@ -848,6 +850,135 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetTexture(DWORD Stage,
  	Assert( Stage < GetTotalSamplerCount() );
  	m_textures[Stage] = pTexture;
  	m_ctx->SetSamplerTex( Stage, pTexture ? pTexture->m_tex : NULL );
@@ -173,9 +173,10 @@
 +	          if ( !csarmGbuf ) csarmGbuf = (unsigned char *)calloc( 1, 1024u * 1024u * 4u );
 +	          GLint csarmPrev = 0; glGetIntegerv( GL_TEXTURE_BINDING_2D, &csarmPrev );
 +	          glBindTexture( GL_TEXTURE_2D, csarmGN );
-+	          GLint csarmGW = 0, csarmGH = 0;
-+	          glGetTexLevelParameteriv( GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &csarmGW );
-+	          glGetTexLevelParameteriv( GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &csarmGH );
++	          GLint csarmGW = -1, csarmGH = -1;
++	          typedef int (*csarmGTLPPROC)(unsigned int, int, unsigned int, int *);
++	          csarmGTLPPROC csarmGtlp = (csarmGTLPPROC)dlsym( RTLD_DEFAULT, "glGetTexLevelParameteriv" ); // r429: not exported on link path
++	          if ( csarmGtlp ) { csarmGtlp( GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &csarmGW ); csarmGtlp( GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &csarmGH ); }
 +	          csarmGti( GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, csarmGbuf );
 +	          GLenum csarmGe = glGetError();
 +	          unsigned csarmGT = (unsigned)csarmGW * (unsigned)csarmGH * 4; if ( csarmGT > 1024u * 1024u * 4u ) csarmGT = 1024u * 1024u * 4u;
@@ -286,7 +287,7 @@
  	return S_OK;
  #endif
  }
-@@ -1337,7 +1467,22 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShaderConstantF
+@@ -1337,7 +1468,22 @@ FORCEINLINE HRESULT TOGLMETHODCALLTYPE IDirect3DDevice9::SetPixelShaderConstantF
  	TOGL_NULL_DEVICE_CHECK;
  	Assert( GetCurrentOwnerThreadId() == ThreadGetCurrentId() );
  	m_ctx->SetProgramParametersF( kGLMFragmentProgram, StartRegister, (float *)pConstantData, Vector4fCount );
