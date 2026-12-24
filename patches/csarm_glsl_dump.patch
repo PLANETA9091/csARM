@@ -679,6 +679,13 @@
  	LOCK_SHADERAPI();
 +	{ static int csarmSfcN = 0; static unsigned char csarmSfcL[3]; if ( csarmSfcN < 40 && ( r != csarmSfcL[0] || g != csarmSfcL[1] || b != csarmSfcL[2] ) ) { csarmSfcL[0] = r; csarmSfcL[1] = g; csarmSfcL[2] = b; ++csarmSfcN; FILE *f = fopen( "csarm_bind.txt", "a" ); if ( f ) { fprintf( f, "SFC r=%u g=%u b=%u\n", (unsigned)r, (unsigned)g, (unsigned)b ); fclose( f ); } } }
  	if( m_SceneFogColor[0] != r || m_SceneFogColor[1] != g || m_SceneFogColor[2] != b )
+@@ -8044,5 +8048,5 @@ FORCEINLINE void CShaderAPIDx8::SetPixelShaderConstantInternal( int nStartConst,
+ FORCEINLINE void CShaderAPIDx8::SetPixelShaderConstantInternal( int nStartConst, float const* pValues, int nNumConsts, bool bForce )
+ {
+ 	Assert( nStartConst + nNumConsts <= g_pHardwareConfig->NumPixelShaderConstants() );
+ 
+-	if ( IsPC() || IsPS3() )
++	if ( true ) // csarm r424: internal light consts (vlit ramp 43-45, LMG ambient cube 64-90) were dead on Android
 @@ -8100,6 +8104,54 @@ FORCEINLINE void CShaderAPIDx8::SetPixelShaderConstantInternal( int nStartConst,
  
  void CShaderAPIDx8::SetPixelShaderConstant( int var, float const* pVec, int numVecs, bool bForce )
@@ -1043,7 +1050,7 @@
  
  			if ( !pNewPair->m_valid )
  			{
-@@ -609,7 +600,61 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
+@@ -609,7 +600,46 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
  				tmZone( TELEMETRY_LEVEL2, TMZF_NONE, "PSUniformUpdate %u %u", firstDirtySlot, dirtySlotHighWater );
  #endif
  
@@ -1071,23 +1078,8 @@
 +				{ // csarm r420: full-range fragment upload - the dirty window was [0,31), slots 32+
 +				  // never reached the GPU while vlit reads pc[43..45] (light ramp source)
 +				  int csarmHW = MIN( m_drawingProgram[kGLMFragmentProgram]->m_descs[kGLMGLSL].m_highWater, 224 );
-+				  if ( csarmHW >= 46 ) { // csarm r423: white light ramp test (465: grey killed the red, world black - amplitude check)
-+				    float *csarmFV = &m_programParamsF[kGLMFragmentProgram].m_values[43][0];
-+				    if ( csarmFV[0] == 0.0f && csarmFV[1] == 0.0f && csarmFV[2] == 0.0f && csarmFV[4] == 0.0f && csarmFV[8] == 0.0f )
-+				    {
-+				      for ( int csarmFI = 0; csarmFI < 3; csarmFI++ )
-+				      {
-+				        csarmFV[csarmFI*4+0] = csarmFV[csarmFI*4+1] = csarmFV[csarmFI*4+2] = 1.0f;
-+				        csarmFV[csarmFI*4+3] = 1.0f;
-+				      }
-+				      static int csarmPsZeroN = 0;
-+				      if ( csarmPsZeroN++ < 40 )
-+				      {
-+				        FILE *csarmF3 = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
-+				        if ( csarmF3 ) { fprintf( csarmF3, "PSZERO prog=%p hw=%d forced grey ramp 43..45\n", (void*)m_drawingProgram[kGLMFragmentProgram], csarmHW ); fclose( csarmF3 ); }
-+				      }
-+				    }
-+				  }
++				  if ( csarmHW > 0 && m_pBoundPair->m_locFragmentParams >= 0 )
++				    gGL->glUniform4fv( m_pBoundPair->m_locFragmentParams, csarmHW, &m_programParamsF[kGLMFragmentProgram].m_values[0][0] );
 +				  { static int csarmPsFullN = 0; float *csarmV = &m_programParamsF[kGLMFragmentProgram].m_values[43][0];
 +				    if ( csarmHW > 45 && csarmPsFullN < 400 && ( csarmV[0] != 0.0f || csarmV[4] != 0.0f || csarmV[8] != 0.0f ) )
 +				    {
