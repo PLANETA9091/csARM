@@ -1082,7 +1082,7 @@
  
  			if ( !pNewPair->m_valid )
  			{
-@@ -609,7 +600,85 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
+@@ -609,7 +600,90 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
  				tmZone( TELEMETRY_LEVEL2, TMZF_NONE, "PSUniformUpdate %u %u", firstDirtySlot, dirtySlotHighWater );
  #endif
  
@@ -1151,16 +1151,21 @@
 +				      if ( ( ++csarmFboN & 63 ) == 1 )
 +				      {
 +				        GLint csarmRS = -1, csarmGS = -1, csarmBS = -1, csarmAS = -1, csarmFN = -1;
-+				        glGetFramebufferAttachmentParameteriv( GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_RED_SIZE, &csarmRS );
-+				        glGetFramebufferAttachmentParameteriv( GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_GREEN_SIZE, &csarmGS );
-+				        glGetFramebufferAttachmentParameteriv( GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_BLUE_SIZE, &csarmBS );
-+				        glGetFramebufferAttachmentParameteriv( GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_ALPHA_SIZE, &csarmAS );
++				        typedef int (*csarmGFAPROC)(unsigned int, unsigned int, unsigned int, int *);
++				        csarmGFAPROC csarmGfa = (csarmGFAPROC)dlsym( RTLD_DEFAULT, "glGetFramebufferAttachmentParameteriv" ); // r428: undeclared in togl headers
++				        if ( csarmGfa )
++				        {
++				          csarmGfa( GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_RED_SIZE, &csarmRS );
++				          csarmGfa( GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_GREEN_SIZE, &csarmGS );
++				          csarmGfa( GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_BLUE_SIZE, &csarmBS );
++				          csarmGfa( GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_ALPHA_SIZE, &csarmAS );
++				        }
 +				        glGetIntegerv( GL_DRAW_FRAMEBUFFER_BINDING, &csarmFN );
 +				        GLenum csarmFe = glGetError();
 +				        FILE *csarmF5 = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
 +				        if ( csarmF5 )
 +				        {
-+				          fprintf( csarmF5, "FBOCHK fbo=%d r=%d g=%d b=%d a=%d err=%x\n", csarmFN, csarmRS, csarmGS, csarmBS, csarmAS, csarmFe );
++				          fprintf( csarmF5, "FBOCHK fbo=%d gfa=%d r=%d g=%d b=%d a=%d err=%x\n", csarmFN, (int)( csarmGfa != NULL ), csarmRS, csarmGS, csarmBS, csarmAS, csarmFe );
 +				          fclose( csarmF5 );
 +				        }
 +				      }
