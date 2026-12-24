@@ -1050,7 +1050,7 @@
  
  			if ( !pNewPair->m_valid )
  			{
-@@ -609,7 +600,46 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
+@@ -609,7 +600,65 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
  				tmZone( TELEMETRY_LEVEL2, TMZF_NONE, "PSUniformUpdate %u %u", firstDirtySlot, dirtySlotHighWater );
  #endif
  
@@ -1081,6 +1081,7 @@
 +				  if ( csarmHW > 0 && m_pBoundPair->m_locFragmentParams >= 0 )
 +				    gGL->glUniform4fv( m_pBoundPair->m_locFragmentParams, csarmHW, &m_programParamsF[kGLMFragmentProgram].m_values[0][0] );
 +				  { static int csarmPsFullN = 0; float *csarmV = &m_programParamsF[kGLMFragmentProgram].m_values[43][0];
++				  static int csarmPsLgtN = 0;
 +				    if ( csarmHW > 45 && csarmPsFullN < 400 && ( csarmV[0] != 0.0f || csarmV[4] != 0.0f || csarmV[8] != 0.0f ) )
 +				    {
 +				      ++csarmPsFullN;
@@ -1094,6 +1095,24 @@
 +				        fclose( csarmF2 );
 +				      }
 +				    } }
++				    if ( csarmHW >= 85 && csarmPsLgtN < 200 && ( csarmV[256] != 0.0f || csarmV[260] != 0.0f || csarmV[276] != 0.0f || csarmV[292] != 0.0f ) )
++				    {
++				      ++csarmPsLgtN;
++				      FILE *csarmF4 = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++				      if ( csarmF4 )
++				      {
++				        fprintf( csarmF4, "PSLGT prog=%p hw=%d v64=%.3f,%.3f,%.3f,%.3f v65=%.3f,%.3f,%.3f,%.3f v67=%.3f,%.3f,%.3f,%.3f v69=%.3f,%.3f,%.3f,%.3f v70=%.3f,%.3f,%.3f,%.3f v73=%.3f,%.3f,%.3f,%.3f v74=%.3f,%.3f,%.3f,%.3f\n",
++				          (void*)m_drawingProgram[kGLMFragmentProgram], csarmHW,
++				          csarmV[256], csarmV[257], csarmV[258], csarmV[259],
++				          csarmV[260], csarmV[261], csarmV[262], csarmV[263],
++				          csarmV[268], csarmV[269], csarmV[270], csarmV[271],
++				          csarmV[276], csarmV[277], csarmV[278], csarmV[279],
++				          csarmV[280], csarmV[281], csarmV[282], csarmV[283],
++				          csarmV[292], csarmV[293], csarmV[294], csarmV[295],
++				          csarmV[296], csarmV[297], csarmV[298], csarmV[299] );
++				        fclose( csarmF4 );
++				      }
++				    }
 +				}
  
  				GL_BATCH_PERF( m_nTotalPSUniformCalls++; )
