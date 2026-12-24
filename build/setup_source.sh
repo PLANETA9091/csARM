@@ -176,10 +176,10 @@ fi
 # red-only; the logcat CPS trans line truncates at 72 chars).  This patch is
 # generated against the POST-all_patches state of togl/dxabstract.cpp and
 # must apply after it.
-if git apply --whitespace=nowarn --reverse --check "$REPO_DIR/patches/csarm_glsl_dump.patch" 2>/dev/null; then
+if git apply --whitespace=nowarn -C3 --reverse --check "$REPO_DIR/patches/csarm_glsl_dump.patch" 2>/dev/null; then
   echo "glsl dump patch: already applied"
 else
-  git apply --whitespace=nowarn "$REPO_DIR/patches/csarm_glsl_dump.patch" || { echo "GLSL DUMP PATCH FAILED"; exit 1; }
+  git apply --whitespace=nowarn -C3 "$REPO_DIR/patches/csarm_glsl_dump.patch" || { echo "GLSL DUMP PATCH FAILED"; exit 1; }
 fi
 
 echo "Copying extra files..."
