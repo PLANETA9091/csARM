@@ -348,7 +348,89 @@
  	
  	m_nSamplerType = SAMPLER_TYPE_UNUSED;
  	switch ( m_texGLTarget )
-@@ -1332,6 +1338,8 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
+@@ -1311,6 +1317,11 @@
+ 				// compressed path
+ 				// http://www.opengl.org/sdk/docs/man/xhtml/glCompressedTexImage2D.xml
++			if ( csarmDxtDecode( target, desc->m_req.m_mip, intformat, slice->m_xSize, slice->m_ySize, slice->m_storageSize, sliceAddress ) )
++			{
++				// csarm r432: software DXT decode -> uncompressed upload done
++			}
++			else
+ 				gGL->glCompressedTexImage2D( target,						// target
+ 										desc->m_req.m_mip,			// level
+ 										intformat,					// internalformat - don't use format->m_glIntFormat because we have the SRGB select going on above
+ 										slice->m_xSize,				// width
+@@ -1150,5 +1161,69 @@
+ // TexSubImage should work properly on every driver stack and GPU--enabling by default.
+ ConVar	gl_enabletexsubimage( "gl_enabletexsubimage", "1" );
+ 
++	// csarm r432: software DXT1/DXT5 decode. 474 verified the whole data chain
++	// clean (FBO RGBA8, draw-time constants carry no red, shadow light warm-white,
++	// RAM atlases colorful) - the only unverified link was the driver-side DXT
++	// decode (GLTX readback err=500 on compressed textures). Decode here and
++	// upload uncompressed; returns true when the upload was done.
++static bool csarmDxtDecode( unsigned csarmTarget, int csarmLevel, unsigned csarmInt, unsigned csarmW, unsigned csarmH, unsigned csarmStor, void *csarmData )
++{
++	bool csarmIs1 = ( csarmInt == (unsigned)GL_COMPRESSED_RGB_S3TC_DXT1_EXT ) || ( csarmInt == (unsigned)GL_COMPRESSED_SRGB_S3TC_DXT1_EXT );
++	bool csarmIs5 = ( csarmInt == (unsigned)GL_COMPRESSED_RGBA_S3TC_DXT5_EXT ) || ( csarmInt == (unsigned)GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT );
++	if ( ( !csarmIs1 && !csarmIs5 ) || ( !csarmData ) || ( csarmW == 0 ) || ( csarmH == 0 ) ) return false;
++	static unsigned char *csarmOut = NULL;
++	if ( !csarmOut ) csarmOut = (unsigned char *)calloc( 1, 2048u * 2048u * 5u );
++	unsigned csarmNeed = csarmW * csarmH * ( csarmIs5 ? 4u : 3u );
++	if ( ( !csarmOut ) || ( csarmNeed > 2048u * 2048u * 5u ) ) return false;
++	unsigned csarmBW = ( csarmW + 3 ) >> 2, csarmBH = ( csarmH + 3 ) >> 2;
++	unsigned csarmBlk = csarmIs5 ? 16u : 8u;
++	if ( csarmStor < csarmBW * csarmBH * csarmBlk ) return false;
++	const unsigned char *csarmS = (const unsigned char *)csarmData;
++	unsigned csarmBPP = csarmIs5 ? 4u : 3u;
++	for ( unsigned csarmBy = 0; csarmBy < csarmBH; ++csarmBy )
++	for ( unsigned csarmBx = 0; csarmBx < csarmBW; ++csarmBx, csarmS += csarmBlk )
++	{
++		const unsigned char *csarmC = csarmIs5 ? ( csarmS + 8 ) : csarmS;
++		unsigned csarmC0 = csarmC[0] | ( ((unsigned)csarmC[1]) << 8 );
++		unsigned csarmC1 = csarmC[2] | ( ((unsigned)csarmC[3]) << 8 );
++		unsigned csarmBits = csarmC[4] | ( ((unsigned)csarmC[5]) << 8 ) | ( ((unsigned)csarmC[6]) << 16 ) | ( ((unsigned)csarmC[7]) << 24 );
++		unsigned char csarmP[4][3];
++		static const unsigned csarmSh[3] = { 11u, 5u, 0u };
++		static const unsigned csarmMb[3] = { 31u, 63u, 31u };
++		for ( unsigned csarmK = 0; csarmK < 3; ++csarmK )
++		{
++			unsigned csarmA = ( csarmC0 >> csarmSh[csarmK] ) & csarmMb[csarmK];
++			unsigned csarmB = ( csarmC1 >> csarmSh[csarmK] ) & csarmMb[csarmK];
++			unsigned csarmAE = ( csarmK == 1 ) ? ( ( csarmA << 2 ) | ( csarmA >> 4 ) ) : ( ( csarmA << 3 ) | ( csarmA >> 2 ) );
++			unsigned csarmBE = ( csarmK == 1 ) ? ( ( csarmB << 2 ) | ( csarmB >> 4 ) ) : ( ( csarmB << 3 ) | ( csarmB >> 2 ) );
++			csarmP[0][csarmK] = (unsigned char)csarmAE;
++			csarmP[1][csarmK] = (unsigned char)csarmBE;
++			if ( csarmC0 > csarmC1 ) { csarmP[2][csarmK] = (unsigned char)( ( csarmAE * 2 + csarmBE + 1 ) / 3 ); csarmP[3][csarmK] = (unsigned char)( ( csarmAE + csarmBE * 2 + 1 ) / 3 ); }
++			else { csarmP[2][csarmK] = (unsigned char)( ( csarmAE + csarmBE + 1 ) >> 1 ); csarmP[3][csarmK] = 0; }
++		}
++		unsigned long long csarmAlp = 0; unsigned char csarmAP[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
++		if ( csarmIs5 )
++		{
++			unsigned char csarmA0 = csarmS[0], csarmA1 = csarmS[1];
++			csarmAlp = ( (unsigned long long)csarmS[2] ) | ( ((unsigned long long)csarmS[3]) << 8 ) | ( ((unsigned long long)csarmS[4]) << 16 ) | ( ((unsigned long long)csarmS[5]) << 24 ) | ( ((unsigned long long)csarmS[6]) << 32 ) | ( ((unsigned long long)csarmS[7]) << 40 );
++			csarmAP[0] = csarmA0; csarmAP[1] = csarmA1;
++			if ( csarmA0 > csarmA1 ) { for ( unsigned csarmK = 2; csarmK < 8; ++csarmK ) csarmAP[csarmK] = (unsigned char)( ( csarmA0 * ( 8 - csarmK ) + csarmA1 * ( csarmK - 1 ) ) / 7 ); }
++			else { for ( unsigned csarmK = 2; csarmK < 6; ++csarmK ) csarmAP[csarmK] = (unsigned char)( ( csarmA0 * ( 6 - csarmK ) + csarmA1 * ( csarmK - 2 ) ) / 5 ); csarmAP[6] = 0; csarmAP[7] = 255; }
++		}
++		for ( unsigned csarmPy = 0; csarmPy < 4; ++csarmPy )
++		for ( unsigned csarmPx = 0; csarmPx < 4; ++csarmPx )
++		{
++			unsigned csarmX = csarmBx * 4u + csarmPx, csarmY = csarmBy * 4u + csarmPy;
++			if ( ( csarmX >= csarmW ) || ( csarmY >= csarmH ) ) continue;
++			unsigned csarmIdx = ( csarmBits >> ( ( csarmPy * 4u + csarmPx ) * 2u ) ) & 3u;
++			unsigned char *csarmD = csarmOut + ( csarmY * csarmW + csarmX ) * csarmBPP;
++			csarmD[0] = csarmP[csarmIdx][0]; csarmD[1] = csarmP[csarmIdx][1]; csarmD[2] = csarmP[csarmIdx][2];
++			if ( csarmIs5 ) csarmD[3] = csarmAP[ ( csarmAlp >> ( ( csarmPy * 4u + csarmPx ) * 3u ) ) & 7u ];
++		}
++	}
++	gGL->glTexImage2D( csarmTarget, csarmLevel, csarmIs5 ? GL_RGBA : GL_RGB, csarmW, csarmH, 0, csarmIs5 ? GL_RGBA : GL_RGB, GL_UNSIGNED_BYTE, csarmOut );
++	return true;
++}
++
+ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDataWrite )
+ {
+@@ -1332,6 +1407,8 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
  					gGL->glPixelStorei( GL_UNPACK_SKIP_PIXELS, writeBox.xmin );		// in pixels
  					gGL->glPixelStorei( GL_UNPACK_SKIP_ROWS, writeBox.ymin );		// in pixels
  
@@ -357,7 +439,7 @@
  					gGL->glTexSubImage2D(	target,
  										desc->m_req.m_mip,				// level
  										writeBox.xmin,					// xoffset into dest
-@@ -1347,6 +1355,112 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
+@@ -1347,6 +1424,112 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
  					gGL->glPixelStorei( GL_UNPACK_SKIP_PIXELS, 0 );
  					gGL->glPixelStorei( GL_UNPACK_SKIP_ROWS, 0 );
  
@@ -470,7 +552,7 @@
  						/*
  							//http://www.opengl.org/sdk/docs/man/xhtml/glTexSubImage2D.xml
  							glTexSubImage2D(	target,
-@@ -1377,6 +1491,8 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
+@@ -1377,6 +1560,8 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
  					
  					// uncompressed path
  					// http://www.opengl.org/documentation/specs/man_pages/hardcopy/GL/html/gl/teximage2d.html
@@ -479,7 +561,7 @@
  					gGL->glTexImage2D(			target,						// target
  											desc->m_req.m_mip,			// level
  											intformat,					// internalformat - don't use format->m_glIntFormat because we have the SRGB select going on above
-@@ -1397,9 +1513,110 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
+@@ -1397,9 +1582,110 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
  					}
  
  					m_sliceFlags[ desc->m_sliceIndex ] |= kSliceValid; // for next time, we can subimage..
