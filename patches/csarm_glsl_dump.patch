@@ -940,7 +940,58 @@
  				SetVertexShaderConstantInternal( nStartConst, pValues, nNumConsts, false );
  				break;
  			}
-@@ -9146,6 +9253,25 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
+@@ -8916,7 +9023,8 @@
+ 						Vector vSrcColor2 = GetData<Vector>( pCmdBuf );
+ 
+ 						// Get the per-model-instance diffuse modulation
+-						const Vector4D &srcColor = instance.m_DiffuseModulation;
++						Vector4D csarmFix( 1.0f, 1.0f, 1.0f, 1.0f ); // csarm r434: engine sends (1,0,0) instance mod color - force white
++						const Vector4D &srcColor = csarmFix;
+ 						
+ 						Vector4D color;
+ 						
+@@ -8969,7 +9077,8 @@
+ 				if ( config.nFullbright != 2 )
+ 				{
+ 					// Get the per-model-instance diffuse modulation
+-					const Vector4D &srcColor = instance.m_DiffuseModulation;
++						Vector4D csarmFix( 1.0f, 1.0f, 1.0f, 1.0f ); // csarm r434: engine sends (1,0,0) instance mod color - force white
++						const Vector4D &srcColor = csarmFix;
+ 
+ 					Vector4D color;
+ 
+@@ -9026,7 +9135,8 @@
+ 						pCmdBuf += sizeof( float ); // skip the linear scale value
+ 
+ 						// Get the per-model-instance diffuse modulation
+-						const Vector4D &srcColor = instance.m_DiffuseModulation;
++						Vector4D csarmFix( 1.0f, 1.0f, 1.0f, 1.0f ); // csarm r434: engine sends (1,0,0) instance mod color - force white
++						const Vector4D &srcColor = csarmFix;
+ 						Vector4D color;
+ 						
+ 						color[0] = srcColor[0] * vSrcColor2[0];
+@@ -9090,7 +9200,8 @@
+ 				if (config.nFullbright != 2 )
+ 				{
+ 					// Get the per-model-instance diffuse modulation
+-					const Vector4D &srcColor = instance.m_DiffuseModulation;
++						Vector4D csarmFix( 1.0f, 1.0f, 1.0f, 1.0f ); // csarm r434: engine sends (1,0,0) instance mod color - force white
++						const Vector4D &srcColor = csarmFix;
+ 					Vector4D color;
+ 
+ 					color[0] = srcColor[0] * vSrcColor2[0] * scale;
+@@ -9128,7 +9239,9 @@
+ 				if ( config.nFullbright != 2 )
+ 				{
+ 					// Get the per-model-instance diffuse modulation
+-					const Vector4D &srcColor = instance.m_DiffuseModulation;
++						Vector4D csarmFix( 1.0f, 1.0f, 1.0f, 1.0f ); // csarm r434: engine sends (1,0,0) instance mod color - force white
++						{ static int csarmMdN = 0; if ( csarmMdN < 8 ) { ++csarmMdN; FILE *csarmF9 = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" ); if ( csarmF9 ) { fprintf( csarmF9, "MODDUMP inst=%.3f,%.3f,%.3f,%.3f c2=%.3f,%.3f,%.3f scale=%.4f\n", instance.m_DiffuseModulation[0], instance.m_DiffuseModulation[1], instance.m_DiffuseModulation[2], instance.m_DiffuseModulation[3], vSrcColor2[0], vSrcColor2[1], vSrcColor2[2], scale ); fclose( csarmF9 ); } } }
++						const Vector4D &srcColor = csarmFix;
+ 					Vector4D color;
+ 
+ 					color[0] = srcColor[0] * vSrcColor2[0] * scale;
+@@ -9146,6 +9259,25 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
  					color[3] = scale;
  
  					SetPixelShaderConstantInternal( nReg, color.Base() );
@@ -966,7 +1017,77 @@
  				}
  				else
  				{
-@@ -10235,6 +10361,25 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
+@@ -9162,7 +9294,8 @@
+ 				if ( config.nFullbright != 2 )
+ 				{
+ 					// Get the per-model-instance diffuse modulation
+-					const Vector4D &srcColor = instance.m_DiffuseModulation;
++						Vector4D csarmFix( 1.0f, 1.0f, 1.0f, 1.0f ); // csarm r434: engine sends (1,0,0) instance mod color - force white
++						const Vector4D &srcColor = csarmFix;
+ 
+ 					Vector4D color;
+ 
+@@ -9200,7 +9333,8 @@
+ 				if ( config.nFullbright != 2 )
+ 				{
+ 					// Get the per-model-instance diffuse modulation
+-					const Vector4D &srcColor = instance.m_DiffuseModulation;
++						Vector4D csarmFix( 1.0f, 1.0f, 1.0f, 1.0f ); // csarm r434: engine sends (1,0,0) instance mod color - force white
++						const Vector4D &srcColor = csarmFix;
+ 
+ 					Vector4D color;
+ 
+@@ -9998,7 +10132,8 @@
+ 						Vector vSrcColor2 = GetData<Vector>( pCmdBuf );
+ 
+ 						// Get the per-model-instance diffuse modulation
+-						const Vector4D &srcColor = instance.m_DiffuseModulation;
++						Vector4D csarmFix( 1.0f, 1.0f, 1.0f, 1.0f ); // csarm r434: engine sends (1,0,0) instance mod color - force white
++						const Vector4D &srcColor = csarmFix;
+ 
+ 						Vector4D color;
+ 
+@@ -10053,7 +10188,8 @@
+ 				if ( config.nFullbright != 2 )
+ 				{
+ 					// Get the per-model-instance diffuse modulation
+-					const Vector4D &srcColor = instance.m_DiffuseModulation;
++						Vector4D csarmFix( 1.0f, 1.0f, 1.0f, 1.0f ); // csarm r434: engine sends (1,0,0) instance mod color - force white
++						const Vector4D &srcColor = csarmFix;
+ 
+ 					Vector4D color;
+ 
+@@ -10113,7 +10249,8 @@
+ 						pCmdBuf += sizeof( float ); // skip the linear scale value
+ 
+ 						// Get the per-model-instance diffuse modulation
+-						const Vector4D &srcColor = instance.m_DiffuseModulation;
++						Vector4D csarmFix( 1.0f, 1.0f, 1.0f, 1.0f ); // csarm r434: engine sends (1,0,0) instance mod color - force white
++						const Vector4D &srcColor = csarmFix;
+ 						Vector4D color;
+ 
+ 						color[0] = srcColor[0] * vSrcColor2[0];
+@@ -10178,7 +10315,8 @@
+ 				if (config.nFullbright != 2 )
+ 				{
+ 					// Get the per-model-instance diffuse modulation
+-					const Vector4D &srcColor = instance.m_DiffuseModulation;
++						Vector4D csarmFix( 1.0f, 1.0f, 1.0f, 1.0f ); // csarm r434: engine sends (1,0,0) instance mod color - force white
++						const Vector4D &srcColor = csarmFix;
+ 					Vector4D color;
+ 
+ 					color[0] = srcColor[0] * vSrcColor2[0] * scale;
+@@ -10217,7 +10355,8 @@
+ 				if ( config.nFullbright != 2 )
+ 				{
+ 					// Get the per-model-instance diffuse modulation
+-					const Vector4D &srcColor = instance.m_DiffuseModulation;
++						Vector4D csarmFix( 1.0f, 1.0f, 1.0f, 1.0f ); // csarm r434: engine sends (1,0,0) instance mod color - force white
++						const Vector4D &srcColor = csarmFix;
+ 					Vector4D color;
+ 
+ 					color[0] = srcColor[0] * vSrcColor2[0] * scale;
+@@ -10235,6 +10374,25 @@ void CShaderAPIDx8::ExecuteInstanceCommandBuffer( const unsigned char *pCmdBuf,
  					color[3] = scale;
  
  					SetPixelShaderConstantInternal( nReg, color.Base() );
@@ -992,12 +1113,32 @@
  				}
  				else
  				{
-@@ -14304,3 +14449,4 @@
+@@ -10252,7 +10410,8 @@
+ 				if ( config.nFullbright != 2 )
+ 				{
+ 					// Get the per-model-instance diffuse modulation
+-					const Vector4D &srcColor = instance.m_DiffuseModulation;
++						Vector4D csarmFix( 1.0f, 1.0f, 1.0f, 1.0f ); // csarm r434: engine sends (1,0,0) instance mod color - force white
++						const Vector4D &srcColor = csarmFix;
+ 
+ 					Vector4D color;
+ 
+@@ -10291,7 +10450,8 @@
+ 				if ( config.nFullbright != 2 )
+ 				{
+ 					// Get the per-model-instance diffuse modulation
+-					const Vector4D &srcColor = instance.m_DiffuseModulation;
++						Vector4D csarmFix( 1.0f, 1.0f, 1.0f, 1.0f ); // csarm r434: engine sends (1,0,0) instance mod color - force white
++						const Vector4D &srcColor = csarmFix;
+ 
+ 					Vector4D color;
+ 
+@@ -14304,3 +14464,4 @@
  	vecCube[4].Init( pAmbient[4].x, pAmbient[4].y, pAmbient[4].z, 1.0f );
  	vecCube[5].Init( pAmbient[5].x, pAmbient[5].y, pAmbient[5].z, 1.0f );
 +	{ static int csarmAcN = 0; static float csarmAcL[6][3]; bool csarmAcCh = false; for ( int csarmQ = 0; csarmQ < 6; csarmQ++ ) { if ( pAmbient[csarmQ].x != csarmAcL[csarmQ][0] || pAmbient[csarmQ].y != csarmAcL[csarmQ][1] || pAmbient[csarmQ].z != csarmAcL[csarmQ][2] ) { csarmAcCh = true; csarmAcL[csarmQ][0] = pAmbient[csarmQ].x; csarmAcL[csarmQ][1] = pAmbient[csarmQ].y; csarmAcL[csarmQ][2] = pAmbient[csarmQ].z; } } if ( csarmAcCh && csarmAcN++ < 40 ) { FILE *csarmF = fopen( "csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "ACUBE 0=(%.2f %.2f %.2f) 1=(%.2f %.2f %.2f) 2=(%.2f %.2f %.2f) 3=(%.2f %.2f %.2f) 4=(%.2f %.2f %.2f) 5=(%.2f %.2f %.2f)\n", pAmbient[0].x, pAmbient[0].y, pAmbient[0].z, pAmbient[1].x, pAmbient[1].y, pAmbient[1].z, pAmbient[2].x, pAmbient[2].y, pAmbient[2].z, pAmbient[3].x, pAmbient[3].y, pAmbient[3].z, pAmbient[4].x, pAmbient[4].y, pAmbient[4].z, pAmbient[5].x, pAmbient[5].y, pAmbient[5].z ); fclose( csarmF ); } } }
  }
-@@ -16304,3 +16450,4 @@
+@@ -16304,3 +16465,4 @@
  	// cFogEndOverFogRange, cFogOne, unused, cOOFogRange
  	SetPixelShaderConstantInternal( reg, fogParams, 1 );
 +	{ static int csarmFogpN = 0; static float csarmFogpL[4]; if ( csarmFogpN < 80 && ( fogParams[0] != csarmFogpL[0] || fogParams[1] != csarmFogpL[1] || fogParams[2] != csarmFogpL[2] || fogParams[3] != csarmFogpL[3] ) ) { csarmFogpL[0] = fogParams[0]; csarmFogpL[1] = fogParams[1]; csarmFogpL[2] = fogParams[2]; csarmFogpL[3] = fogParams[3]; ++csarmFogpN; FILE *f = fopen( "csarm_bind.txt", "a" ); if ( f ) { fprintf( f, "FOGP reg=%d v=[%.4f %.4f %.4f %.4f]\n", reg, fogParams[0], fogParams[1], fogParams[2], fogParams[3] ); fclose( f ); } } }
