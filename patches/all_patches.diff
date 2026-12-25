@@ -300,7 +300,7 @@
 +		{ static unsigned csarmTbSeen[8][2048] = { {0} };
 +		  unsigned csarmWd = ( csarmT->m_texName >> 5 ) & 2047;
 +		  unsigned csarmBt = csarmT->m_texName & 31;
-+		  if ( csarmTbSeen[csarmTbIdx][csarmWd] & ( 1u << csarmBt ) ) csarmWant = 0;
++		  if ( csarmTbSeen[csarmTbIdx][csarmWd] & ( 1u << csarmBt ) ) { static unsigned csarmRTRe = 0; if ( csarmT->m_texName == 31 && ( ++csarmRTRe & 255 ) == 1 ) { csarmTbSeen[csarmTbIdx][csarmWd] &= ~( 1u << csarmBt ); csarmWant = 1; } else csarmWant = 0; }
 +		  else csarmTbSeen[csarmTbIdx][csarmWd] |= ( 1u << csarmBt ); }
 +			if ( csarmWant )
 +			{
