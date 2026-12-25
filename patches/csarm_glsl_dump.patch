@@ -360,7 +360,7 @@
  										desc->m_req.m_mip,			// level
  										intformat,					// internalformat - don't use format->m_glIntFormat because we have the SRGB select going on above
  										slice->m_xSize,				// width
-@@ -1150,5 +1161,69 @@
+@@ -1150,5 +1161,70 @@
  // TexSubImage should work properly on every driver stack and GPU--enabling by default.
  ConVar	gl_enabletexsubimage( "gl_enabletexsubimage", "1" );
  
@@ -424,13 +424,14 @@
 +			if ( csarmIs5 ) csarmD[3] = csarmAP[ ( csarmAlp >> ( ( csarmPy * 4u + csarmPx ) * 3u ) ) & 7u ];
 +		}
 +	}
++	{ static int csarmDxtLog = 0; if ( csarmDxtLog < 12 ) { ++csarmDxtLog; FILE *csarmF8 = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" ); if ( csarmF8 ) { fprintf( csarmF8, "DXTDEC n=%d w=%u h=%u lvl=%d is5=%d\n", csarmDxtLog, csarmW, csarmH, csarmLevel, csarmIs5 ? 1 : 0 ); fclose( csarmF8 ); } } }
 +	gGL->glTexImage2D( csarmTarget, csarmLevel, csarmIs5 ? GL_RGBA : GL_RGB, csarmW, csarmH, 0, csarmIs5 ? GL_RGBA : GL_RGB, GL_UNSIGNED_BYTE, csarmOut );
 +	return true;
 +}
 +
  void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDataWrite )
  {
-@@ -1332,6 +1407,8 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
+@@ -1332,6 +1408,8 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
  					gGL->glPixelStorei( GL_UNPACK_SKIP_PIXELS, writeBox.xmin );		// in pixels
  					gGL->glPixelStorei( GL_UNPACK_SKIP_ROWS, writeBox.ymin );		// in pixels
  
@@ -439,7 +440,7 @@
  					gGL->glTexSubImage2D(	target,
  										desc->m_req.m_mip,				// level
  										writeBox.xmin,					// xoffset into dest
-@@ -1347,6 +1424,112 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
+@@ -1347,6 +1425,112 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
  					gGL->glPixelStorei( GL_UNPACK_SKIP_PIXELS, 0 );
  					gGL->glPixelStorei( GL_UNPACK_SKIP_ROWS, 0 );
  
@@ -552,7 +553,7 @@
  						/*
  							//http://www.opengl.org/sdk/docs/man/xhtml/glTexSubImage2D.xml
  							glTexSubImage2D(	target,
-@@ -1377,6 +1560,8 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
+@@ -1377,6 +1561,8 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
  					
  					// uncompressed path
  					// http://www.opengl.org/documentation/specs/man_pages/hardcopy/GL/html/gl/teximage2d.html
@@ -561,7 +562,7 @@
  					gGL->glTexImage2D(			target,						// target
  											desc->m_req.m_mip,			// level
  											intformat,					// internalformat - don't use format->m_glIntFormat because we have the SRGB select going on above
-@@ -1397,9 +1582,110 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
+@@ -1397,9 +1583,110 @@ void CGLMTex::WriteTexels( GLMTexLockDesc *desc, bool writeWholeSlice, bool noDa
  					}
  
  					m_sliceFlags[ desc->m_sliceIndex ] |= kSliceValid; // for next time, we can subimage..
@@ -1178,7 +1179,7 @@
  
  			if ( !pNewPair->m_valid )
  			{
-@@ -609,7 +600,90 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
+@@ -609,7 +600,126 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
  				tmZone( TELEMETRY_LEVEL2, TMZF_NONE, "PSUniformUpdate %u %u", firstDirtySlot, dirtySlotHighWater );
  #endif
  
@@ -1242,6 +1243,42 @@
 +				        }
 +				      }
 +				    }
++				    { // csarm r433: UNICHK - GPU-side sampler verification (draw-time state)
++				      static int csarmUniN = 0;
++				      if ( csarmHW >= 85 && ( ++csarmUniN & 15 ) == 1 && csarmUniN < 640 && m_pBoundPair )
++				      {
++				        GLuint csarmProg = m_pBoundPair->m_program;
++				        typedef GLint (*csarmGLUPROC)( GLuint, const GLchar * );
++				        typedef void (*csarmGUIVPROC)( GLuint, GLint, GLint * );
++				        typedef void (*csarmGTPVPROC)( unsigned, unsigned, int * );
++				        typedef int (*csarmGTLPPROC)( unsigned, int, unsigned, int * );
++				        static csarmGLUPROC csarmGlu = NULL; static csarmGUIVPROC csarmGuiv = NULL; static csarmGTPVPROC csarmGtpv = NULL; static csarmGTLPPROC csarmGtlp = NULL;
++				        if ( !csarmGlu ) { csarmGlu = (csarmGLUPROC)dlsym( RTLD_DEFAULT, "glGetUniformLocation" ); csarmGuiv = (csarmGUIVPROC)dlsym( RTLD_DEFAULT, "glGetUniformiv" ); csarmGtpv = (csarmGTPVPROC)dlsym( RTLD_DEFAULT, "glGetTexParameteriv" ); csarmGtlp = (csarmGTLPPROC)dlsym( RTLD_DEFAULT, "glGetTexLevelParameteriv" ); }
++				        if ( csarmGlu )
++				        {
++				          GLint csarmLoc0 = csarmGlu( csarmProg, "sampler0" );
++				          GLint csarmLoc1 = csarmGlu( csarmProg, "sampler1" );
++				          GLint csarmU0 = -1, csarmU1 = -1, csarmTex0 = -1, csarmTex1 = -1;
++				          GLint csarmSwz1[4] = { -1, -1, -1, -1 }, csarmFmt1 = -1;
++				          GLint csarmActPrev = 0; glGetIntegerv( 0x84E2 /*GL_ACTIVE_TEXTURE*/, &csarmActPrev );
++				          if ( csarmLoc0 >= 0 && csarmGuiv ) csarmGuiv( csarmProg, csarmLoc0, &csarmU0 );
++				          if ( csarmLoc1 >= 0 && csarmGuiv ) csarmGuiv( csarmProg, csarmLoc1, &csarmU1 );
++				          if ( csarmU1 >= 0 ) { glActiveTexture( GL_TEXTURE0 + csarmU1 ); glGetIntegerv( GL_TEXTURE_BINDING_2D, &csarmTex1 ); if ( csarmGtpv ) csarmGtpv( GL_TEXTURE_2D, 0x8E46 /*GL_TEXTURE_SWIZZLE_RGBA*/, csarmSwz1 ); if ( csarmGtlp ) csarmGtlp( GL_TEXTURE_2D, 0, 0x80E4 /*GL_TEXTURE_INTERNAL_FORMAT*/, &csarmFmt1 ); }
++				          if ( csarmU0 >= 0 && csarmU0 != csarmU1 ) { glActiveTexture( GL_TEXTURE0 + csarmU0 ); glGetIntegerv( GL_TEXTURE_BINDING_2D, &csarmTex0 ); }
++				          else if ( csarmU0 == csarmU1 ) csarmTex0 = csarmTex1;
++				          glActiveTexture( (GLenum)csarmActPrev );
++				          FILE *csarmF7 = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++				          if ( csarmF7 )
++				          {
++				            fprintf( csarmF7, "UNICHK prog=%u hw=%d locPC=%d s0=%d/tex=%d s1=%d/tex=%d swz1=%d,%d,%d,%d fmt1=%x\n",
++				              (unsigned)csarmProg, csarmHW, m_pBoundPair->m_locFragmentParams,
++				              csarmU0, csarmTex0, csarmU1, csarmTex1,
++				              csarmSwz1[0], csarmSwz1[1], csarmSwz1[2], csarmSwz1[3], (unsigned)csarmFmt1 );
++				            fclose( csarmF7 );
++				          }
++				        }
++				      }
++					    }
 +				    { // csarm r427: FBO color channel sizes probe
 +				      static unsigned csarmFboN = 0;
 +				      if ( ( ++csarmFboN & 63 ) == 1 )
