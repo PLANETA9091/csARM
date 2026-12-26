@@ -355,7 +355,7 @@
 +						char csarmP2[128];
 +						snprintf( csarmP2, sizeof(csarmP2), "/data/data/com.csarm.port/files/csarm_tbrb_s%u_%u.rgb", (unsigned)Stage, csarmDn );
 +						FILE *csarmG = fopen( csarmP2, "wb" );
-+						if ( csarmG ) { fprintf( csarmG, "TBRB s%u X%u Y64 RED=%d name=%u\n", (unsigned)Stage, csarmW, csarmRed, (unsigned)csarmT->m_texName ); fwrite( csarmBuf, 1, (size_t)csarmW * 64 * 4, csarmG ); fclose( csarmG ); FILE *csarmLF = fopen( "/data/data/com.csarm.port/files/csarm_tbrb_list.txt", "a" ); if ( csarmLF ) { fprintf( csarmLF, "csarm_tbrb_s%u_%u.rgb\n", (unsigned)Stage, csarmDn ); fclose( csarmLF ); } } // r441: app writes dump list (device ls is permission-denied on the app dir, cat works)
++						if ( csarmG ) { fprintf( csarmG, "TBRB s%u X%u Y64 RED=%d name=%u SL=%x LBL=%s\n", (unsigned)Stage, csarmW, csarmRed, (unsigned)csarmT->m_texName, (csarmT->m_sliceFlags.Count() > 0) ? (csarmT->m_sliceFlags[0] & 0xF) : 0xF, (csarmT->m_debugLabel ? csarmT->m_debugLabel : "?") ); fwrite( csarmBuf, 1, (size_t)csarmW * 64 * 4, csarmG ); fclose( csarmG ); FILE *csarmLF = fopen( "/data/data/com.csarm.port/files/csarm_tbrb_list.txt", "a" ); if ( csarmLF ) { fprintf( csarmLF, "csarm_tbrb_s%u_%u.rgb\n", (unsigned)Stage, csarmDn ); fclose( csarmLF ); } } // r443: SL=slice-0 flags (kSliceValid bit = was texels ever uploaded), LBL=debug label
 +					}
 +				}
 +			}
