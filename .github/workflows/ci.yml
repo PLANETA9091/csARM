@@ -2171,8 +2171,11 @@ jobs:
           APP=com.csarm.port
           # r441: the app writes csarm_tbrb_list.txt (cat of known names works; ls of the app dir is denied)
           "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_tbrb_list.txt 2>/dev/null" > csarm_tbrb_list.txt || true
+          # r442: adb shell consumes stdin when run inside `while read` (it ate the
+          # whole 119-entry list in 485 - zero s*_2xx dumps pulled); redirect adb's
+          # stdin from /dev/null so the loop survives all entries.
           grep -v '^$' csarm_tbrb_list.txt | sort -u | while read -r b; do
-            "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/$b 2>/dev/null" > "$b" || true
+            "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/$b 2>/dev/null" < /dev/null > "$b" || true
           done
           for f in s0_1 s0_2 s0_3 s0_4 s0_5 s1_1 s1_2 s1_3 s1_4 s1_5; do
             [ -s "csarm_tbrb_${f}.rgb" ] || "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_tbrb_${f}.rgb 2>/dev/null" > "csarm_tbrb_${f}.rgb" || true
