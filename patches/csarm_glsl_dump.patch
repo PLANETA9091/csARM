@@ -297,7 +297,7 @@
 +		{ // csarm r407: GPU readback of the texture being bound (draw-time truth, explicit bind)
 +		  static unsigned csarmTbN[8] = {0,0,0,0,0,0,0,0};
 +		  unsigned csarmTbIdx = ( Stage < 8 ) ? (unsigned)Stage : 7;
-+		  unsigned csarmTbCap = ( Stage == 0 ) ? 24 : ( ( Stage == 1 ) ? 96 : 6 );
++		  unsigned csarmTbCap = ( Stage == 0 ) ? 128 : ( ( Stage == 1 ) ? 96 : 6 ); // r441: s0 cap 24->128, world albedo names need slots
 +		  if ( ( Stage < 8 ) && ( csarmTbN[csarmTbIdx] < csarmTbCap ) && pTexture && pTexture->m_tex )
 +		  {
 +			CGLMTex *csarmT = pTexture->m_tex;
@@ -355,7 +355,7 @@
 +						char csarmP2[128];
 +						snprintf( csarmP2, sizeof(csarmP2), "/data/data/com.csarm.port/files/csarm_tbrb_s%u_%u.rgb", (unsigned)Stage, csarmDn );
 +						FILE *csarmG = fopen( csarmP2, "wb" );
-+						if ( csarmG ) { fprintf( csarmG, "TBRB s%u X%u Y64 RED=%d name=%u\n", (unsigned)Stage, csarmW, csarmRed, (unsigned)csarmT->m_texName ); fwrite( csarmBuf, 1, (size_t)csarmW * 64 * 4, csarmG ); fclose( csarmG ); }
++						if ( csarmG ) { fprintf( csarmG, "TBRB s%u X%u Y64 RED=%d name=%u\n", (unsigned)Stage, csarmW, csarmRed, (unsigned)csarmT->m_texName ); fwrite( csarmBuf, 1, (size_t)csarmW * 64 * 4, csarmG ); fclose( csarmG ); FILE *csarmLF = fopen( "/data/data/com.csarm.port/files/csarm_tbrb_list.txt", "a" ); if ( csarmLF ) { fprintf( csarmLF, "csarm_tbrb_s%u_%u.rgb\n", (unsigned)Stage, csarmDn ); fclose( csarmLF ); } } // r441: app writes dump list (device ls is permission-denied on the app dir, cat works)
 +					}
 +				}
 +			}
