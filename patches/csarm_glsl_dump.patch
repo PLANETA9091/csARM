@@ -306,7 +306,7 @@
 +			unsigned csarmFm = csarmT->m_layout ? (unsigned)csarmT->m_layout->m_key.m_texFormat : 0;
 +			{ static unsigned csarmEligN[8] = {0,0,0,0,0,0,0,0}; if ( csarmEligN[Stage] < 200 ) { ++csarmEligN[Stage]; FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "TBRB s%u ELIG name=%u lay=%d W=%u H=%u nb=%d\n", (unsigned)Stage, csarmT->m_texName, csarmT->m_layout ? 1 : 0, csarmW, csarmH, csarmT->m_backing ? 1 : 0 ); fclose( csarmF ); } } }
 +			int csarmWant = 0;
-+			if ( Stage == 1 || ( !csarmT->m_backing && csarmW >= 256 ) || ( ( csarmT->m_texName == 332 || csarmT->m_texName == 345 || csarmT->m_texName == 605 ) ) ) csarmWant = 1;
++			if ( Stage == 1 || ( csarmW >= 64 ) || ( ( csarmT->m_texName == 332 || csarmT->m_texName == 345 || csarmT->m_texName == 605 ) ) ) csarmWant = 1; // r439: per-name dumps for ALL wide textures
 +			if ( Stage == 1 && csarmW == 512 && csarmH == 256 && csarmT->m_backing ) csarmWant = 1;
 +			{ static unsigned csarmElig2N[8] = {0,0,0,0,0,0,0,0}; if ( csarmElig2N[Stage] < 200 ) { ++csarmElig2N[Stage]; FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "TBRB s%u ELIG2 name=%u want=%d\n", (unsigned)Stage, csarmT->m_texName, csarmWant ); fclose( csarmF ); } } }
 +			if ( csarmWant && ( csarmW == 0 || csarmH == 0 || csarmW * csarmH > 2048 * 2048 ) ) { FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "TBRB s%u SKIP %ux%u (oversize)\n", (unsigned)Stage, csarmW, csarmH ); fclose( csarmF ); } csarmWant = 0; }
@@ -1427,9 +1427,9 @@
 +				{
 +					int csarmPrevAt = 0;
 +					gGL->glGetIntegerv( 0x8CA4, &csarmPrevAt );
-+					unsigned csarmNm[9] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-+					static const unsigned csarmUbList[9] = { 0, 1, 2, 3, 4, 5, 7, 11, 12 };
-+					for ( unsigned csarmQ = 0; csarmQ < 9; csarmQ++ )
++					unsigned csarmNm[10] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
++					static const unsigned csarmUbList[10] = { 0, 1, 2, 3, 4, 5, 7, 11, 12, 15 };
++					for ( unsigned csarmQ = 0; csarmQ < 10; csarmQ++ )
 +					{
 +						gGL->glActiveTexture( 0x84C0 + csarmUbList[csarmQ] );
 +						int csarmV = 0;
@@ -1440,9 +1440,9 @@
 +					FILE *csarmFU = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
 +					if ( csarmFU )
 +					{
-+						fprintf( csarmFU, "UBCHK f=%u prog=%p u0=%u u1=%u u2=%u u3=%u u4=%u u5=%u u7=%u u11=%u u12=%u\n",
++						fprintf( csarmFU, "UBCHK f=%u prog=%p u0=%u u1=%u u2=%u u3=%u u4=%u u5=%u u7=%u u11=%u u12=%u u15=%u\n",
 +							csarmUbN, (void*)m_drawingProgram[kGLMFragmentProgram],
-+							csarmNm[0], csarmNm[1], csarmNm[2], csarmNm[3], csarmNm[4], csarmNm[5], csarmNm[6], csarmNm[7], csarmNm[8] );
++							csarmNm[0], csarmNm[1], csarmNm[2], csarmNm[3], csarmNm[4], csarmNm[5], csarmNm[6], csarmNm[7], csarmNm[8], csarmNm[9] );
 +						fclose( csarmFU );
 +					}
 +				}
