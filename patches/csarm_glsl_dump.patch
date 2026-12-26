@@ -100,6 +100,19 @@
  		transbuf.PutString( "\n\n" );	// whitespace
  				
  		if ( bVertexShader )
+@@ -3968,7 +4057,12 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
+ 					int value = -1;
+ 					sscanf( highWaterActualData, "%d", &value );
+ 
+ 					newprog->m_pixHighWater = value;
+ 					newprog->m_pixProgram->m_descs[kGLMGLSL].m_highWater = value;
++					if ( value < 96 && value > 0 && strstr( (char *)transbuf.Base(), "pc[64]" ) )
++					{
++						newprog->m_pixHighWater = 96;
++						newprog->m_pixProgram->m_descs[kGLMGLSL].m_highWater = 96;
++					}
+ 				}
+ 				else
 @@ -4122,6 +4211,12 @@ HRESULT IDirect3DDevice9::SetPixelShaderNonInline(IDirect3DPixelShader9* pShader
  
  HRESULT IDirect3DDevice9::SetPixelShaderConstantFNonInline(UINT StartRegister,CONST float* pConstantData,UINT Vector4fCount)
@@ -300,7 +313,7 @@
 +		{ static unsigned csarmTbSeen[8][2048] = { {0} };
 +		  unsigned csarmWd = ( csarmT->m_texName >> 5 ) & 2047;
 +		  unsigned csarmBt = csarmT->m_texName & 31;
-+		  if ( csarmTbSeen[csarmTbIdx][csarmWd] & ( 1u << csarmBt ) ) { static unsigned csarmRTRe = 0; if ( csarmT->m_texName == 31 && ( ++csarmRTRe & 255 ) == 1 ) { csarmTbSeen[csarmTbIdx][csarmWd] &= ~( 1u << csarmBt ); csarmWant = 1; } else csarmWant = 0; }
++		  if ( csarmTbSeen[csarmTbIdx][csarmWd] & ( 1u << csarmBt ) ) { static unsigned csarmRTRe = 0; if ( ( csarmT->m_texName == 31 || csarmT->m_texName == 332 ) && ( ++csarmRTRe & 255 ) == 1 ) { csarmTbSeen[csarmTbIdx][csarmWd] &= ~( 1u << csarmBt ); csarmWant = 1; } else csarmWant = 0; }
 +		  else csarmTbSeen[csarmTbIdx][csarmWd] |= ( 1u << csarmBt ); }
 +			if ( csarmWant )
 +			{
@@ -335,10 +348,10 @@
 +							csarmT->m_debugLabel ? csarmT->m_debugLabel : "?" );
 +						fclose( csarmF );
 +					}
-+						static unsigned csarmTbRed[8] = {0,0,0,0,0,0,0,0}; static unsigned csarmTbAlbN = 0;
-+						if ( ( csarmTbN[csarmTbIdx] <= 2 ) || ( csarmRed && csarmTbRed[csarmTbIdx] < 3 ) || ( ( csarmT->m_texName == 332 || csarmT->m_texName == 345 || csarmT->m_texName == 605 ) && csarmTbAlbN < 6 ) )
++						static unsigned csarmTbRed[8] = {0,0,0,0,0,0,0,0}; static unsigned csarmTbAlbN = 0; static unsigned csarmTbNm[64] = {0};
++						if ( ( csarmTbN[csarmTbIdx] <= 2 ) || ( csarmRed && csarmTbRed[csarmTbIdx] < 3 ) || ( csarmTbNm[ csarmT->m_texName & 63 ] < 2 ) )
 +					{
-+							unsigned csarmDn = ( csarmTbN[csarmTbIdx] <= 2 ) ? csarmTbN[csarmTbIdx] : ( csarmRed ? ( ++csarmTbRed[csarmTbIdx] + 2 ) : ( ++csarmTbAlbN + 30 ) );
++							unsigned csarmDn = ( csarmTbN[csarmTbIdx] <= 2 ) ? csarmTbN[csarmTbIdx] : ( csarmRed ? ( ++csarmTbRed[csarmTbIdx] + 2 ) : ( 200 + ( csarmT->m_texName & 63 ) * 4 + csarmTbNm[ csarmT->m_texName & 63 ]++ ) );
 +						char csarmP2[128];
 +						snprintf( csarmP2, sizeof(csarmP2), "/data/data/com.csarm.port/files/csarm_tbrb_s%u_%u.rgb", (unsigned)Stage, csarmDn );
 +						FILE *csarmG = fopen( csarmP2, "wb" );
@@ -1372,7 +1385,7 @@
  
  			if ( !pNewPair->m_valid )
  			{
-@@ -609,7 +600,126 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
+@@ -609,7 +600,163 @@ FORCEINLINE void GLMContext::FlushDrawStates( uint nStartIndex, uint nEndIndex,
  				tmZone( TELEMETRY_LEVEL2, TMZF_NONE, "PSUniformUpdate %u %u", firstDirtySlot, dirtySlotHighWater );
  #endif
  
@@ -1393,7 +1406,44 @@
 +							csarmLoc12, firstDirtySlot, dirtySlotHighWater,
 +							m_programParamsF[kGLMFragmentProgram].m_values[12][0], m_programParamsF[kGLMFragmentProgram].m_values[12][1],
 +							m_programParamsF[kGLMFragmentProgram].m_values[12][2], m_programParamsF[kGLMFragmentProgram].m_values[12][3] );
++						if ( ( csarmFl & 255 ) == 1 )
++							fprintf( csarmF, "PFV f=%u v8=%.3f,%.3f,%.3f,%.3f v12=%.3f,%.3f,%.3f,%.3f v29=%.3f,%.3f,%.3f,%.3f v30=%.3f,%.3f,%.3f,%.3f v31=%.3f,%.3f,%.3f,%.3f v33=%.3f,%.3f,%.3f,%.3f v34=%.3f,%.3f,%.3f,%.3f v64=%.3f,%.3f,%.3f,%.3f v65=%.3f,%.3f,%.3f,%.3f\n", csarmFl,
++								m_programParamsF[kGLMFragmentProgram].m_values[8][0], m_programParamsF[kGLMFragmentProgram].m_values[8][1], m_programParamsF[kGLMFragmentProgram].m_values[8][2], m_programParamsF[kGLMFragmentProgram].m_values[8][3],
++								m_programParamsF[kGLMFragmentProgram].m_values[12][0], m_programParamsF[kGLMFragmentProgram].m_values[12][1], m_programParamsF[kGLMFragmentProgram].m_values[12][2], m_programParamsF[kGLMFragmentProgram].m_values[12][3],
++								m_programParamsF[kGLMFragmentProgram].m_values[29][0], m_programParamsF[kGLMFragmentProgram].m_values[29][1], m_programParamsF[kGLMFragmentProgram].m_values[29][2], m_programParamsF[kGLMFragmentProgram].m_values[29][3],
++								m_programParamsF[kGLMFragmentProgram].m_values[30][0], m_programParamsF[kGLMFragmentProgram].m_values[30][1], m_programParamsF[kGLMFragmentProgram].m_values[30][2], m_programParamsF[kGLMFragmentProgram].m_values[30][3],
++								m_programParamsF[kGLMFragmentProgram].m_values[31][0], m_programParamsF[kGLMFragmentProgram].m_values[31][1], m_programParamsF[kGLMFragmentProgram].m_values[31][2], m_programParamsF[kGLMFragmentProgram].m_values[31][3],
++								m_programParamsF[kGLMFragmentProgram].m_values[33][0], m_programParamsF[kGLMFragmentProgram].m_values[33][1], m_programParamsF[kGLMFragmentProgram].m_values[33][2], m_programParamsF[kGLMFragmentProgram].m_values[33][3],
++								m_programParamsF[kGLMFragmentProgram].m_values[34][0], m_programParamsF[kGLMFragmentProgram].m_values[34][1], m_programParamsF[kGLMFragmentProgram].m_values[34][2], m_programParamsF[kGLMFragmentProgram].m_values[34][3],
++								m_programParamsF[kGLMFragmentProgram].m_values[64][0], m_programParamsF[kGLMFragmentProgram].m_values[64][1], m_programParamsF[kGLMFragmentProgram].m_values[64][2], m_programParamsF[kGLMFragmentProgram].m_values[64][3],
++								m_programParamsF[kGLMFragmentProgram].m_values[65][0], m_programParamsF[kGLMFragmentProgram].m_values[65][1], m_programParamsF[kGLMFragmentProgram].m_values[65][2], m_programParamsF[kGLMFragmentProgram].m_values[65][3] );
 +						fclose( csarmF );
++					}
++				}
++			}
++			{ // csarm r438: ACTUAL GL unit->texture bindings at draw time
++				static unsigned csarmUbN = 0; ++csarmUbN;
++				if ( csarmUbN <= 48 || ( csarmUbN & 511 ) == 1 )
++				{
++					int csarmPrevAt = 0;
++					gGL->glGetIntegerv( 0x8CA4, &csarmPrevAt );
++					unsigned csarmNm[9] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
++					static const unsigned csarmUbList[9] = { 0, 1, 2, 3, 4, 5, 7, 11, 12 };
++					for ( unsigned csarmQ = 0; csarmQ < 9; csarmQ++ )
++					{
++						gGL->glActiveTexture( 0x84C0 + csarmUbList[csarmQ] );
++						int csarmV = 0;
++						gGL->glGetIntegerv( 0x8069, &csarmV );
++						csarmNm[csarmQ] = (unsigned)csarmV;
++					}
++					gGL->glActiveTexture( (unsigned)csarmPrevAt );
++					FILE *csarmFU = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" );
++					if ( csarmFU )
++					{
++						fprintf( csarmFU, "UBCHK f=%u prog=%p u0=%u u1=%u u2=%u u3=%u u4=%u u5=%u u7=%u u11=%u u12=%u\n",
++							csarmUbN, (void*)m_drawingProgram[kGLMFragmentProgram],
++							csarmNm[0], csarmNm[1], csarmNm[2], csarmNm[3], csarmNm[4], csarmNm[5], csarmNm[6], csarmNm[7], csarmNm[8] );
++						fclose( csarmFU );
 +					}
 +				}
 +			}
