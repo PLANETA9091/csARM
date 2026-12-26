@@ -2169,9 +2169,17 @@ jobs:
           SDK=${ANDROID_HOME:-/usr/local/lib/android/sdk}
           ADB=$SDK/platform-tools/adb
           APP=com.csarm.port
-          for f in s0_1 s0_2 s0_3 s0_4 s0_5 s1_1 s1_2 s1_3 s1_4 s1_5; do
-            "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_tbrb_${f}.rgb 2>/dev/null" > "csarm_tbrb_${f}.rgb" || true
+          # r440: pull ALL csarm_tbrb_* dumps incl. per-name s*_2xx (device-side ls)
+          LST=$("$ADB" -s emulator-5554 shell "ls /data/data/$APP/files/csarm_tbrb_*.rgb 2>/dev/null" | tr -d '\r')
+          [ -z "$LST" ] && LST=$("$ADB" -s emulator-5554 shell "run-as $APP ls files 2>/dev/null" | tr -d '\r' | grep '^csarm_tbrb_' | sed "s|^|/data/data/$APP/files/|")
+          echo "$LST" | grep -v '^$' | while read -r p; do
+            b=$(basename "$p")
+            "$ADB" -s emulator-5554 shell "cat '$p' 2>/dev/null" > "$b" || true
           done
+          for f in s0_1 s0_2 s0_3 s0_4 s0_5 s1_1 s1_2 s1_3 s1_4 s1_5; do
+            [ -s "csarm_tbrb_${f}.rgb" ] || "$ADB" -s emulator-5554 shell "cat /data/data/$APP/files/csarm_tbrb_${f}.rgb 2>/dev/null" > "csarm_tbrb_${f}.rgb" || true
+          done
+          echo "pulled: $(ls csarm_tbrb_*.rgb 2>/dev/null | wc -l) tbrb dumps"
 
       - name: Upload boot artifacts
         if: always()
