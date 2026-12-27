@@ -30,6 +30,7 @@
              stylesheet/icons through scripts/pano_menu_build.py) -->
         <activity android:name=".MenuActivity"
                   android:exported="true"
+                  android:screenOrientation="sensorLandscape"
                   android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -39,6 +40,7 @@
         <!-- full engine launcher (SDL2 glue -> libmain -> LauncherMain) -->
         <activity android:name=".CSARMActivity"
                   android:exported="true"
+                  android:screenOrientation="sensorLandscape"
                   android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode">
         </activity>
         <!-- library-load + GLES visual test (CI) -->

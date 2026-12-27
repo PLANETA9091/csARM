@@ -1,6 +1,6 @@
 --- a/togl/dxabstract.cpp
 +++ b/togl/dxabstract.cpp
-@@ -3924,8 +3924,97 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
+@@ -3924,8 +3924,13 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
  
  		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslPixelShaderOptions, nShadowDepthSamplerMask, nExclusiveShadowDepthSampler, nCentroidMask, pDebugLabel );
  	CSARM_TOGL( "CPS trans len=%u name=\"%s\" glsl=\"%.72s\"", (unsigned)tempbuf.TellMaxPut(), pShaderName ? pShaderName : "null", tempbuf.Base() ? (const char*)tempbuf.Base() : "" );
@@ -12,95 +12,11 @@
 +			if ( csarmF ) { fprintf( csarmF, "===PS %s\n%s\n", pShaderName, tempbuf.Base() ? (const char*)tempbuf.Base() : "" ); fclose( csarmF ); }
 +		  } }
 +
-+		// csarm r400: neutralize the LMG bump-shader weight-sum divide
-+		// (r0.w = dot of bump basis weights; 1/sum = inf for x-facing normals,
-+		// NaN-poisons the final modulate). Same-length in-place patch.
-+		if ( tempbuf.Base() )
-+		{
-+			char *csarmP = (char *)tempbuf.Base();
-+			while ( *csarmP )
-+			{
-+				if ( csarmP[0] == 'r' && csarmP[1] == '0' && csarmP[2] == '.' &&
-+					 csarmP[3] == 'w' && csarmP[4] == ' ' && csarmP[5] == '=' &&
-+					 csarmP[6] == ' ' && csarmP[7] == '1' && csarmP[8] == '.' &&
-+					 csarmP[9] == '0' && csarmP[10] == ' ' && csarmP[11] == '/' &&
-+					 csarmP[12] == ' ' && csarmP[13] == 'r' && csarmP[14] == '0' &&
-+					 csarmP[15] == '.' && csarmP[16] == 'w' && csarmP[17] == ';' )
-+				{
-+					const char *csarmNew = "r0.w = 1.0       ;";
-+					for ( int csarmI = 0; csarmI < 18; csarmI++ )
-+						csarmP[csarmI] = csarmNew[csarmI];
-+					csarmP += 18;
-+					continue;
-+				}
-+				csarmP++;
-+			}
-+		}
-+
-+		// csarm r404: split-output diagnostic for the red world.
-+		// A+B variants (have both anchors): left half = albedo only, right half
-+		// = lightmap+ambient only, fog excluded.
-+		// B-only variants (world shader family without the lightsum line): the
-+		// final output is replaced with a DIRECT lightmap sample so the screen
-+		// shows exactly what the shader can read from the lightmap texture.
-+		char *csarmSplit = NULL;
-+		int csarmSplitMode = 0;	// 1 = A+B split, 2 = B-only direct lightmap
-+		if ( tempbuf.Base() )
-+		{
-+			const char *csarmA = "r1.xyz = r2.xyz * r1.xyz + pc[31].xyz;";
-+			const char *csarmIns = "\n\tvec4 csarmAlb = r0;\n\tvec4 csarmLgt = r1;";
-+			const char *csarmB = "gl_FragData[0].xyz = r0.www * r0.xyz + r1.yzw;";
-+			const char *csarmBNew = "if ( gl_FragCoord.x < 540.0 ) gl_FragData[0].xyz = csarmAlb.xyz;\n\telse gl_FragData[0].xyz = csarmLgt.xyz;";
-+			const char *csarmBOnly = "gl_FragData[0].xyz = texture2D( sampler1, oTempT2.xy ).xyz;";
-+			const char *csarmHitA = strstr( (const char *)tempbuf.Base(), csarmA );
-+			const char *csarmHitB = strstr( (const char *)tempbuf.Base(), csarmB );
-+			if ( csarmHitB )
-+			{
-+				csarmSplit = (char *)malloc( strlen( (const char *)tempbuf.Base() ) + 512 );
-+				if ( csarmSplit )
-+				{
-+					char *csarmD = csarmSplit;
-+					const char *csarmS = (const char *)tempbuf.Base();
-+					if ( csarmHitA )
-+					{
-+						csarmSplitMode = 1;
-+						size_t csarmN1 = ( csarmHitA - csarmS ) + strlen( csarmA );
-+						memcpy( csarmD, csarmS, csarmN1 ); csarmD += csarmN1; csarmS += csarmN1;
-+						size_t csarmNI = strlen( csarmIns );
-+						memcpy( csarmD, csarmIns, csarmNI ); csarmD += csarmNI;
-+						size_t csarmN2 = csarmHitB - csarmS;
-+						memcpy( csarmD, csarmS, csarmN2 ); csarmD += csarmN2; csarmS += csarmN2;
-+						size_t csarmNB = strlen( csarmBNew );
-+						memcpy( csarmD, csarmBNew, csarmNB ); csarmD += csarmNB;
-+						csarmS += strlen( csarmB );
-+						strcpy( csarmD, csarmS );
-+					}
-+					else
-+					{
-+						csarmSplitMode = 2;
-+						size_t csarmN2 = csarmHitB - csarmS;
-+						memcpy( csarmD, csarmS, csarmN2 ); csarmD += csarmN2; csarmS += csarmN2;
-+						size_t csarmNB = strlen( csarmBOnly );
-+						memcpy( csarmD, csarmBOnly, csarmNB ); csarmD += csarmNB;
-+						csarmS += strlen( csarmB );
-+						strcpy( csarmD, csarmS );
-+					}
-+				}
-+			}
-+		}
-+		if ( csarmSplit )
-+		{
-+			transbuf.PutString( csarmSplit );
-+			static int csarmSplitN = 0;
-+			if ( ++csarmSplitN <= 12 ) { FILE *csarmF = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" ); if ( csarmF ) { fprintf( csarmF, "SPLITMUNGE mode=%s n=%u len=%u\n", csarmSplitMode == 1 ? "AB" : "BONLY", csarmSplitN, (unsigned)strlen( csarmSplit ) ); fclose( csarmF ); } }
-+			free( csarmSplit );
-+		}
-+		else
-+			transbuf.PutString( (char*)tempbuf.Base() );
++		transbuf.PutString( (char*)tempbuf.Base() );
  		transbuf.PutString( "\n\n" );	// whitespace
  				
  		if ( bVertexShader )
-@@ -3968,7 +4057,12 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
+@@ -3968,7 +3973,12 @@ HRESULT IDirect3DDevice9::CreatePixelShader(CONST DWORD* pFunction,IDirect3DPixe
  					int value = -1;
  					sscanf( highWaterActualData, "%d", &value );
  
@@ -113,7 +29,7 @@
 +					}
  				}
  				else
-@@ -4122,6 +4211,12 @@ HRESULT IDirect3DDevice9::SetPixelShaderNonInline(IDirect3DPixelShader9* pShader
+@@ -4122,6 +4132,12 @@ HRESULT IDirect3DDevice9::SetPixelShaderNonInline(IDirect3DPixelShader9* pShader
  
  HRESULT IDirect3DDevice9::SetPixelShaderConstantFNonInline(UINT StartRegister,CONST float* pConstantData,UINT Vector4fCount)
  {
@@ -126,7 +42,7 @@
  	GL_BATCH_PERF_CALL_TIMER;
  	GL_PUBLIC_ENTRYPOINT_CHECKS( this );
  	TOGL_NULL_DEVICE_CHECK;
-@@ -4217,6 +4312,11 @@ HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVe
+@@ -4217,6 +4233,11 @@ HRESULT IDirect3DDevice9::CreateVertexShader(CONST DWORD* pFunction, IDirect3DVe
          
  	CSARM_TOGL( "CVS trans len=%u name=\"%s\" glsl=\"%.72s\"", (unsigned)tempbuf.TellMaxPut(), pShaderName ? pShaderName : "null", tempbuf.Base() ? (const char*)tempbuf.Base() : "" );
  		g_D3DToOpenGLTranslatorGLSL.TranslateShader( (uint32 *) pFunction, &tempbuf, &bVertexShader, glslVertexShaderOptions, 0, -1, nCentroidMask, pDebugLabel );
@@ -138,7 +54,7 @@
  			
  		transbuf.PutString( (char*)tempbuf.Base() );
  		transbuf.PutString( "\n\n" );	// whitespace
-@@ -6533,6 +6633,10 @@ void IDirect3DDevice9::SetSamplerStatesNonInline(
+@@ -6533,6 +6554,10 @@ void IDirect3DDevice9::SetSamplerStatesNonInline(
  
  HRESULT IDirect3DDevice9::SetTextureNonInline(DWORD Stage,IDirect3DBaseTexture9* pTexture)
  {

@@ -169,7 +169,7 @@ public class MenuActivity extends Activity {
                 + " +host_thread_mode 2 +mat_queue_mode 2 +cl_threaded_bone_setup 1"
                 + " +fps_max " + p.getInt("fps", 60)
                 + " +m_sensitivity " + sens
-                + " +sv_lan 1 +map " + map
+                + " -csarm_autojoin +sv_lan 1 +map " + map
                 + " +bot_quota " + bots);
     }
 

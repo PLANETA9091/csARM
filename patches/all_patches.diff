@@ -6773,3 +6773,39 @@ diff -ruN a/vpklib/packedstore.cpp b/vpklib/packedstore.cpp
  		}
  #endif
  		return m_FileHandles[nFileHandleIdx];
+--- a/game/server/cstrike15/cs_player.cpp
++++ b/game/server/cstrike15/cs_player.cpp
+@@ -11991,6 +11991,13 @@
+ 	{
+ 		extern ConVar mp_force_pick_time;
+ 		m_fForceTeam = gpGlobals->curtime + mp_force_pick_time.GetFloat();
++#if defined( __ANDROID__ )
++		// The native match launcher has no team picker. Use the existing
++		// auto-selection path for the local player once joingame completed.
++		if ( CommandLine()->FindParm( "-csarm_autojoin" ) && this == UTIL_GetListenServerHost()
++			&& State_Get() == STATE_PICKINGTEAM && !IsBot() )
++			m_fForceTeam = gpGlobals->curtime - 1.0f;
++#endif
+ 	}
+ 
+ 	if ( gpGlobals->curtime > m_fForceTeam )
+@@ -12136,6 +12143,19 @@
+ 
+ void CCSPlayer::State_PreThink_WELCOME()
+ {
++#if defined( __ANDROID__ )
++	// No Panorama MOTD in the Android launcher. Let the normal command
++	// handler apply game-mode rules after the host has entered the world.
++	if ( CommandLine()->FindParm( "-csarm_autojoin" ) && !IsBot() &&
++		!engine->IsDedicatedServer() && this == UTIL_GetListenServerHost() &&
++		CSGameRules() && !CSGameRules()->IsLogoMap() )
++	{
++		CCommand join;
++		join.Tokenize( "joingame" );
++		ClientCommand( join );
++		return;
++	}
++#endif
+ 	// Verify some state.
+ 	Assert( IsSolidFlagSet( FSOLID_NOT_SOLID ) );
+ #ifdef DBGFLAG_ASSERT
