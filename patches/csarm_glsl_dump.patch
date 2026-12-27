@@ -1714,3 +1714,13 @@
  	g_pShaderAPI->SetRenderTargetEx( nRenderTargetID, textureHandle, depthTextureHandle );
  	return true;
  }
+diff --git a/togl/cglmtex.cpp b/togl/cglmtex.cpp
+--- a/togl/cglmtex.cpp
++++ b/togl/cglmtex.cpp
+@@ -1202,5 +1202,6 @@
+ 	GLMTexLayoutSlice *slice = &m_layout->m_slices[ desc->m_sliceIndex ];		
+ 	void *sliceAddress = m_backing ? (m_backing + slice->m_storageOffset) : NULL;	// this would change for PBO
++	{ static unsigned csarmWtN = 0; if ( csarmWtN < 6000 && m_texName && sliceAddress && !noDataWrite ) { ++csarmWtN; unsigned csarmWc = 0; unsigned char *csarmWp = (unsigned char *)sliceAddress; unsigned csarmWz = ( slice->m_storageSize < 1024u ) ? slice->m_storageSize : 1024u; for ( unsigned csarmWi = 0; csarmWi < csarmWz; ++csarmWi ) csarmWc = csarmWc * 31u + csarmWp[csarmWi]; FILE *csarmWf = fopen( "/data/data/com.csarm.port/files/csarm_bind.txt", "a" ); if ( csarmWf ) { fprintf( csarmWf, "WTEX name=%u W=%u H=%u mip=%d face=%d whole=%d nodata=%d size=%u cs=%08x %02x%02x%02x%02x\n", (unsigned)m_texName, (unsigned)slice->m_xSize, (unsigned)slice->m_ySize, (int)desc->m_req.m_mip, (int)desc->m_req.m_face, (int)writeWholeSlice, (int)noDataWrite, (unsigned)slice->m_storageSize, csarmWc, csarmWp[0], csarmWp[1], csarmWp[2], csarmWp[3] ); fclose( csarmWf ); } } } // r444: WTEX - log every WriteTexels with a checksum of the uploaded bytes (487 proved kSliceValid=upload ran, GPU still black => data was zeros at upload; this pins WHERE zeros come from)
+ 
+ 	// allow use of subimage if the target is texture2D and it has already been teximage'd
+ 	bool mayUseSubImage = false;
